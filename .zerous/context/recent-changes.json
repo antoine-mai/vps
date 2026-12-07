@@ -1,5 +1,17 @@
 [
   {
+    "relPath": "client/public/version.json",
+    "type": "modified",
+    "timestamp": 1796631822549,
+    "summary": "2 lines updated"
+  },
+  {
+    "relPath": "client/public/version.json",
+    "type": "modified",
+    "timestamp": 1796631298906,
+    "summary": "2 lines updated"
+  },
+  {
     "relPath": "client/src/routes/podman/index.tsx",
     "type": "modified",
     "timestamp": 1796629643585,

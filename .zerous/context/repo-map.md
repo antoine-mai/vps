@@ -1,26 +1,28 @@
 # Live Workspace Repository Map
-Updated: 2026-12-07T07:54:15.229Z | Indexed Files: 145
+Updated: 2026-12-07T08:24:41.516Z | Indexed Files: 145
 Go Modules
 
 ## Recent Realtime Workspace Changes
-- [MODIFIED] `client/src/routes/podman/index.tsx` (6m ago) — +44 lines
-- [MODIFIED] `client/src/routes/containers/index.tsx` (6m ago) — +64 lines
-- [MODIFIED] `services/containers_test.go` (18m ago) — +TestResolveAppsForOwnerFiltersNonPodmanFolders, +74 lines
-- [MODIFIED] `services/containers.go` (18m ago) — +detectPodmanDefinitionRuntime, +resolveAppsForOwner, -detectContainerAppRuntime, -95 lines
-- [MODIFIED] `client/src/_layouts/_components/sidebar.tsx` (23m ago) — 193 lines updated
-- [MODIFIED] `client/src/routes/apis/index.tsx` (23m ago) — 218 lines updated
-- [MODIFIED] `client/src/routes/tasking/index.tsx` (23m ago) — 1296 lines updated
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (23m ago) — 1582 lines updated
-- [MODIFIED] `client/src/_layouts/dashboard.tsx` (23m ago) — 137 lines updated
-- [MODIFIED] `client/src/routes/agent/index.tsx` (24m ago) — 266 lines updated
-- [MODIFIED] `client/src/routes/vhosts/index.tsx` (24m ago) — 933 lines updated
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (24m ago) — 1582 lines updated
-- [MODIFIED] `client/src/_layouts/dashboard.tsx` (24m ago) — 137 lines updated
-- [MODIFIED] `client/src/_layouts/_components/sidebar.tsx` (24m ago) — 193 lines updated
-- [MODIFIED] `routes/api/main.go` (28m ago) — +1 lines
-- [MODIFIED] `routes/post/main.go` (28m ago) — +1 lines
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (30m ago) — +28 lines
-- [MODIFIED] `client/src/routes/files/index.tsx` (31m ago) — 716 lines updated
+- [MODIFIED] `client/public/version.json` (58s ago) — 2 lines updated
+- [MODIFIED] `client/public/version.json` (9m ago) — 2 lines updated
+- [MODIFIED] `client/src/routes/podman/index.tsx` (37m ago) — +44 lines
+- [MODIFIED] `client/src/routes/containers/index.tsx` (37m ago) — +64 lines
+- [MODIFIED] `services/containers_test.go` (48m ago) — +TestResolveAppsForOwnerFiltersNonPodmanFolders, +74 lines
+- [MODIFIED] `services/containers.go` (48m ago) — +detectPodmanDefinitionRuntime, +resolveAppsForOwner, -detectContainerAppRuntime, -95 lines
+- [MODIFIED] `client/src/_layouts/_components/sidebar.tsx` (53m ago) — 193 lines updated
+- [MODIFIED] `client/src/routes/apis/index.tsx` (53m ago) — 218 lines updated
+- [MODIFIED] `client/src/routes/tasking/index.tsx` (53m ago) — 1296 lines updated
+- [MODIFIED] `client/src/routes/root/users/index.tsx` (53m ago) — 1582 lines updated
+- [MODIFIED] `client/src/_layouts/dashboard.tsx` (53m ago) — 137 lines updated
+- [MODIFIED] `client/src/routes/agent/index.tsx` (55m ago) — 266 lines updated
+- [MODIFIED] `client/src/routes/vhosts/index.tsx` (55m ago) — 933 lines updated
+- [MODIFIED] `client/src/routes/root/users/index.tsx` (55m ago) — 1582 lines updated
+- [MODIFIED] `client/src/_layouts/dashboard.tsx` (55m ago) — 137 lines updated
+- [MODIFIED] `client/src/_layouts/_components/sidebar.tsx` (55m ago) — 193 lines updated
+- [MODIFIED] `routes/api/main.go` (59m ago) — +1 lines
+- [MODIFIED] `routes/post/main.go` (59m ago) — +1 lines
+- [MODIFIED] `client/src/routes/root/users/index.tsx` (1h ago) — +28 lines
+- [MODIFIED] `client/src/routes/files/index.tsx` (1h ago) — 716 lines updated
 
 ## File & Symbol Index (with 1-based line ranges)
 
