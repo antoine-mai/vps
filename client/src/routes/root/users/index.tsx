@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
     Plus,
     RefreshCw,
@@ -32,6 +32,7 @@ import DashboardLayout from "_layouts/dashboard";
 import { Button } from "_layouts/_components/ui/button";
 import { useApp } from "_contexts/app";
 import UserTerminal from "_components/user-terminal";
+import FilesRoute from "../../files";
 import VHostsRoute from "../../vhosts";
 import ContainersRoute from "../../containers";
 import BackupRoute from "../../backup";
@@ -100,6 +101,7 @@ export default function UsersRoute() {
     const { settings } = useApp();
     const navigate = useNavigate();
     const params = useParams<{ username?: string; section?: string }>();
+    const [searchParams] = useSearchParams();
     const autoUsername = (settings.users_auto_username ?? "false") === "true";
     const routeUsername = params.username ?? "";
     const activeSection = userSection(params.section);
@@ -604,10 +606,11 @@ export default function UsersRoute() {
                                     {isOpen ? (
                                         <nav className="ml-5 border-l border-border py-1 pl-2">
                                             <UserSubItem username={u.username} section="overview" active={activeSection === "overview"} icon={LayoutDashboard} label="Overview" />
+                                            <UserSubItem username={u.username} section="files" active={activeSection === "files"} icon={Folder} label="Files" />
                                             <UserSubItem username={u.username} section="containers" active={activeSection === "containers"} icon={AppWindow} label="Apps" />
-                                            <UserSubItem username={u.username} section="vhosts" active={activeSection === "vhosts"} icon={Globe} label="VHosts" />
-                                            <UserSubItem username={u.username} section="tasking" active={activeSection === "tasking"} icon={CalendarClock} label="Tasking" />
-                                            <UserSubItem username={u.username} section="apis" active={activeSection === "apis"} icon={Braces} label="APIs" />
+                                            <UserSubItem username={u.username} section="vhosts" active={activeSection === "vhosts"} icon={Globe} label="Hosts" />
+                                            <UserSubItem username={u.username} section="tasking" active={activeSection === "tasking"} icon={CalendarClock} label="Tasks" />
+                                            <UserSubItem username={u.username} section="apis" active={activeSection === "apis"} icon={Braces} label="Apis" />
                                             <UserSubItem username={u.username} section="terminal" active={activeSection === "terminal"} icon={Terminal} label="Terminal" />
                                             <UserSubItem username={u.username} section="backup" active={activeSection === "backup"} icon={Archive} label="Backup" />
                                         </nav>
@@ -697,7 +700,22 @@ export default function UsersRoute() {
                                 </div>
                             </div>
 
-                            {activeSection === "terminal" ? (
+                            {activeSection === "files" ? (
+                                /* File Explorer filling 100% remaining space without page scrollbar */
+                                <div className="flex-1 min-h-0 w-full overflow-hidden">
+                                    {(() => {
+                                        const targetPath = searchParams.get("path") || selectedUser.home;
+                                        return (
+                                            <FilesRoute
+                                                key={`${selectedUser.username}:${targetPath}`}
+                                                initialPath={targetPath}
+                                                rootLabel={selectedUser.username}
+                                                embedded={true}
+                                            />
+                                        );
+                                    })()}
+                                </div>
+                            ) : activeSection === "terminal" ? (
                                 /* Embedded User Terminal filling 100% remaining space */
                                 <div className="flex-1 min-h-0 w-full overflow-hidden">
                                     <UserTerminal
@@ -757,7 +775,7 @@ export default function UsersRoute() {
                                                             <div>
                                                                 <div className="flex items-center justify-between">
                                                                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                                                        Virtual Hosts
+                                                                        Hosts
                                                                     </span>
                                                                     <div className="p-2 rounded-md bg-primary/10 text-primary">
                                                                         <Globe className="h-4 w-4" />
@@ -778,7 +796,7 @@ export default function UsersRoute() {
                                                                     to={`/users/${encodeURIComponent(selectedUser.username)}/vhosts`}
                                                                     className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1"
                                                                 >
-                                                                    Manage vhosts →
+                                                                    Manage hosts →
                                                                 </Link>
                                                             </div>
                                                         </div>
@@ -804,7 +822,14 @@ export default function UsersRoute() {
                                                                     Disk: {overviewData.storage.diskUsage.toFixed(1)}% ({formatStorageBytes(overviewData.storage.diskUsed)} / {formatStorageBytes(overviewData.storage.diskTotal)})
                                                                 </p>
                                                             </div>
-
+                                                            <div className="mt-4 pt-3 border-t border-border">
+                                                                <Link
+                                                                    to={`/users/${encodeURIComponent(selectedUser.username)}/files`}
+                                                                    className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1"
+                                                                >
+                                                                    Browse files →
+                                                                </Link>
+                                                            </div>
                                                         </div>
 
                                                         {/* Card 4: Resource Limits */}
@@ -955,7 +980,7 @@ export default function UsersRoute() {
                                                             <div className="border-b border-border px-5 py-3.5 flex items-center justify-between">
                                                                 <div className="flex items-center gap-2">
                                                                     <Globe className="h-4 w-4 text-primary" />
-                                                                    <h3 className="text-sm font-semibold text-foreground">Virtual Hosts</h3>
+                                                                    <h3 className="text-sm font-semibold text-foreground">Hosts</h3>
                                                                 </div>
                                                                 <Link
                                                                     to={`/users/${encodeURIComponent(selectedUser.username)}/vhosts`}
@@ -967,7 +992,7 @@ export default function UsersRoute() {
                                                             <div className="p-4 flex-1">
                                                                 {overviewData.vhosts.items.length === 0 ? (
                                                                     <div className="text-center py-6 text-xs text-muted-foreground">
-                                                                        No virtual hosts configured for this user.
+                                                                        No hosts configured for this user.
                                                                     </div>
                                                                 ) : (
                                                                     <div className="divide-y divide-border">
@@ -1051,17 +1076,20 @@ export default function UsersRoute() {
                     <button className="mt-1 flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={() => navigateFromContextMenu("overview")} role="menuitem">
                         <LayoutDashboard className="h-3.5 w-3.5 text-muted-foreground" />Overview
                     </button>
+                    <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={() => navigateFromContextMenu("files")} role="menuitem">
+                        <Folder className="h-3.5 w-3.5 text-muted-foreground" />Files
+                    </button>
                     <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={() => navigateFromContextMenu("containers")} role="menuitem">
                         <AppWindow className="h-3.5 w-3.5 text-muted-foreground" />Apps
                     </button>
                     <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={() => navigateFromContextMenu("vhosts")} role="menuitem">
-                        <Globe className="h-3.5 w-3.5 text-muted-foreground" />VHosts
+                        <Globe className="h-3.5 w-3.5 text-muted-foreground" />Hosts
                     </button>
                     <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={() => navigateFromContextMenu("tasking")} role="menuitem">
-                        <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />Tasking
+                        <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />Tasks
                     </button>
                     <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={() => navigateFromContextMenu("apis")} role="menuitem">
-                        <Braces className="h-3.5 w-3.5 text-muted-foreground" />APIs
+                        <Braces className="h-3.5 w-3.5 text-muted-foreground" />Apis
                     </button>
                     <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={() => navigateFromContextMenu("terminal")} role="menuitem">
                         <Terminal className="h-3.5 w-3.5 text-muted-foreground" />Terminal
@@ -1512,10 +1540,10 @@ function AlertCircle({ className }: { className?: string }) {
     );
 }
 
-type UserSection = "overview" | "containers" | "vhosts" | "terminal" | "backup" | "tasking" | "apis";
+type UserSection = "overview" | "files" | "containers" | "vhosts" | "terminal" | "backup" | "tasking" | "apis";
 
 function userSection(section?: string): UserSection {
-    return section === "containers" || section === "vhosts" || section === "terminal" || section === "backup" || section === "tasking" || section === "apis" ? section : "overview";
+    return section === "files" || section === "containers" || section === "vhosts" || section === "terminal" || section === "backup" || section === "tasking" || section === "apis" ? section : "overview";
 }
 
 function UserSubItem({ username, section, active, icon: Icon, label }: {

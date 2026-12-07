@@ -124,7 +124,7 @@ export default function TaskingRoute({ embedded = false, username }: TaskingRout
 function TaskingUserStandalone() {
     return (
         <DashboardLayout
-            title="Tasking"
+            title="Tasks"
             description="Manage your scheduled cron jobs, automated tasks, and execution history."
             wide
         >
@@ -199,7 +199,7 @@ function TaskingStandalone() {
     }, [allTasks]);
 
     return (
-        <DashboardLayout title="Tasking" fullWidth>
+        <DashboardLayout title="Tasks" fullWidth>
             <div className="grid h-full grid-cols-1 overflow-hidden md:grid-cols-[200px_1fr]">
                 {/* Subsidebar */}
                 <aside className="flex h-full flex-col overflow-y-auto border-r border-border bg-card/60">

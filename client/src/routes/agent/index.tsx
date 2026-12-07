@@ -37,7 +37,7 @@ export default function AgentRoute() {
                 {
                     id: "m1",
                     sender: "agent",
-                    text: "Hello! I am your MThan VPS AI Assistant. I can help you monitor server metrics, draft Caddy virtual host configs, check active apps, or manage system users. What would you like to do today?",
+                    text: "Hello! I am your MThan VPS AI Assistant. I can help you monitor server metrics, draft Caddy host configs, check active apps, or manage system users. What would you like to do today?",
                     timestamp: new Date(),
                 },
             ],
@@ -100,13 +100,13 @@ export default function AgentRoute() {
             if (promptText.includes("hello") || promptText.includes("hi")) {
                 replyText = "Hello! How can I assist you with your server administration today?";
             } else if (promptText.includes("caddy") || promptText.includes("vhost") || promptText.includes("domain")) {
-                replyText = "To configure web domains or proxy routes, you can head over to the VHosts tab. For root configurations, you can inspect `/etc/caddy/Caddyfile` inside the Files explorer.";
+                replyText = "To configure web domains or proxy routes, you can head over to the Hosts tab. For root configurations, you can inspect `/etc/caddy/Caddyfile` inside the Files explorer.";
             } else if (promptText.includes("user") || promptText.includes("password")) {
                 replyText = "You can manage standard Linux system users (adding accounts, configuring environments) inside the Users section. Superusers can also manage passwords via terminal.";
             } else if (promptText.includes("app") || promptText.includes("podman") || promptText.includes("container")) {
                 replyText = "Active system services like Caddy and Podman can be checked, stopped, or restarted inside Settings > Apps, and container applications in the Apps tab.";
             } else if (promptText.includes("help") || promptText.includes("what can you do")) {
-                replyText = "I can guide you on how to manage Virtual Hosts, monitor system services, manage Apps, and add or manage Linux users.";
+                replyText = "I can guide you on how to manage Hosts, monitor system services, manage Apps, and add or manage Linux users.";
             }
 
             const agentMsg: ChatMessage = {
@@ -247,7 +247,7 @@ export default function AgentRoute() {
                         <form onSubmit={handleSendMessage} className="flex gap-2 max-w-4xl mx-auto">
                             <input
                                 type="text"
-                                placeholder="Ask your AI Agent to configure vhosts, inspect files, or manage services..."
+                                placeholder="Ask your AI Agent to configure hosts, inspect files, or manage services..."
                                 className="flex-grow bg-card border border-border rounded-lg px-4 py-2 text-sm outline-none placeholder:text-muted-foreground focus:border-primary transition-colors"
                                 value={inputText}
                                 onChange={(e) => setInputText(e.target.value)}

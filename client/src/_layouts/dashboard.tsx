@@ -37,15 +37,15 @@ function DashboardLayoutContent({
         const path = location.pathname;
         if (path === "/" || path === "") return "Dashboard";
         if (path.startsWith("/users")) return "Users";
-        if (path.startsWith("/vhosts")) return "VHosts";
+        if (path.startsWith("/vhosts")) return "Hosts";
         if (path.startsWith("/apps")) return "Apps";
         if (path.startsWith("/containers")) return "Containers";
-        if (path.startsWith("/tasking")) return "Tasking";
+        if (path.startsWith("/tasking")) return "Tasks";
         if (path.startsWith("/files")) return "Files";
         if (path.startsWith("/backup")) return "Backup";
         if (path.startsWith("/settings")) return "Settings";
         if (path.startsWith("/agent")) return "Agent";
-        if (path.startsWith("/apis")) return "APIs";
+        if (path.startsWith("/apis")) return "Apis";
         return title || appName;
     };
 

@@ -3,8 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import {
     AppWindow,
     Box,
+    Check,
     ChevronDown,
     ChevronRight,
+    Copy,
     FileCode2,
     FileText,
     FolderOpen,
@@ -685,6 +687,7 @@ export function ContainersContent({
     const [logs, setLogs] = useState("");
     const [logsLoading, setLogsLoading] = useState(false);
     const [logsError, setLogsError] = useState("");
+    const [logsCopied, setLogsCopied] = useState(false);
 
     const [dockerfileContainer, setDockerfileContainer] = useState<ContainerRecord | null>(null);
     const [dockerfileContent, setDockerfileContent] = useState("");
@@ -1066,6 +1069,7 @@ export function ContainersContent({
         setLogsContainer(container);
         setLogs("");
         setLogsError("");
+        setLogsCopied(false);
         setLogsLoading(true);
         try {
             const query = new URLSearchParams({ engine: container.engine, id: container.id, owner: container.owner });
@@ -2799,9 +2803,69 @@ export function ContainersContent({
                                 <h3 className="text-sm font-semibold text-foreground">{logsContainer.name || logsContainer.id} logs</h3>
                                 <p className="text-xs text-muted-foreground">{logsContainer.owner}</p>
                             </div>
-                            <button type="button" onClick={() => setLogsContainer(null)} aria-label="Close logs dialog">
-                                <X className="h-4 w-4" />
-                            </button>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 gap-1.5 px-2.5 text-xs"
+                                    disabled={logsLoading || !logs}
+                                    onClick={async () => {
+                                        if (!logs) return;
+                                        try {
+                                            if (navigator.clipboard?.writeText) {
+                                                await navigator.clipboard.writeText(logs);
+                                            } else {
+                                                const textarea = document.createElement("textarea");
+                                                textarea.value = logs;
+                                                textarea.style.position = "fixed";
+                                                textarea.style.opacity = "0";
+                                                document.body.appendChild(textarea);
+                                                textarea.select();
+                                                document.execCommand("copy");
+                                                document.body.removeChild(textarea);
+                                            }
+                                            setLogsCopied(true);
+                                            window.setTimeout(() => setLogsCopied(false), 2000);
+                                        } catch {
+                                            // Ignore clipboard errors
+                                        }
+                                    }}
+                                    title="Copy logs"
+                                >
+                                    {logsCopied ? (
+                                        <>
+                                            <Check className="h-3.5 w-3.5 text-emerald-500" />
+                                            <span>Copied</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Copy className="h-3.5 w-3.5" />
+                                            <span>Copy</span>
+                                        </>
+                                    )}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="outline"
+                                    className="h-7 w-7"
+                                    disabled={logsLoading}
+                                    onClick={() => openLogs(logsContainer)}
+                                    title="Refresh logs"
+                                    aria-label="Refresh logs"
+                                >
+                                    <RefreshCw className={`h-3.5 w-3.5 ${logsLoading ? "animate-spin" : ""}`} />
+                                </Button>
+                                <button
+                                    type="button"
+                                    className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    onClick={() => setLogsContainer(null)}
+                                    aria-label="Close logs dialog"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
                         </div>
                         <div className="flex-1 overflow-auto bg-black p-4 font-mono text-xs text-emerald-400">
                             {logsLoading ? (

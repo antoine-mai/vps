@@ -58,6 +58,7 @@ func Register(mux *http.ServeMux, deps Dependencies) {
 	mux.Handle("POST /post/user/password", postOnly(deps.Startup, deps.Sessions, userpassword.Handler()))
 	mux.Handle("GET /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
 	mux.Handle("POST /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
+	mux.Handle("PUT /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
 	mux.Handle("PATCH /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
 	mux.Handle("DELETE /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
 	userLimitsSvc, _ := services.NewUserLimitsService(deps.Settings.DB())

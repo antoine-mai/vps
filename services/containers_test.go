@@ -1,6 +1,8 @@
 package services
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -102,6 +104,78 @@ func TestBuildCreateContainerArgs(t *testing.T) {
 	}
 	if _, err := buildCreateContainerArgs(CreateContainerInput{Image: "alpine", Name: "app.name"}); err == nil {
 		t.Fatal("expected error for dot in container name")
+	}
+}
+
+func TestResolveAppsForOwnerFiltersNonPodmanFolders(t *testing.T) {
+	htdocs := t.TempDir()
+
+	// Plain/non-Podman folders that must be ignored
+	for _, name := range []string{"empty-dir", "static-site", "node-src", "orphan-meta"} {
+		if err := os.MkdirAll(filepath.Join(htdocs, name), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(htdocs, "static-site", "index.html"), []byte("<h1>hi</h1>"), 0644)
+	_ = os.WriteFile(filepath.Join(htdocs, "node-src", "package.json"), []byte(`{"name":"x"}`), 0644)
+	_ = os.WriteFile(filepath.Join(htdocs, "orphan-meta", ".app.json"), []byte(`{"name":"orphan-meta","type":"podman","containerId":"deadbeef1234"}`), 0644)
+
+	// Valid Podman folders
+	for _, name := range []string{"live-app", "dockerfile-app", "compose-app"} {
+		if err := os.MkdirAll(filepath.Join(htdocs, name), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(htdocs, "live-app", ".app.json"), []byte(`{"name":"live-app","type":"podman","containerId":"abcdef123456"}`), 0644)
+	_ = os.WriteFile(filepath.Join(htdocs, "dockerfile-app", "Dockerfile"), []byte("FROM alpine\n"), 0644)
+	_ = os.WriteFile(filepath.Join(htdocs, "compose-app", "compose.yml"), []byte("services:\n  web:\n    image: nginx:alpine\n"), 0644)
+
+	raw := []Container{
+		{
+			ID:     "abcdef1234567890abcdef1234567890",
+			Name:   "live-app",
+			Image:  "nginx:alpine",
+			Engine: "podman",
+			Owner:  "alice",
+			State:  "running",
+			Status: "Up 2 hours",
+		},
+		{
+			ID:     "999999888888777777",
+			Name:   "cli-only-container",
+			Image:  "redis:alpine",
+			Engine: "podman",
+			Owner:  "alice",
+			State:  "exited",
+			Status: "Exited (0) 1 hour ago",
+		},
+	}
+
+	got := resolveAppsForOwner("alice", htdocs, raw)
+	names := make(map[string]Container, len(got))
+	for _, c := range got {
+		names[c.Name] = c
+	}
+
+	if len(got) != 4 {
+		t.Fatalf("got %d apps (%v), want 4", len(got), got)
+	}
+	for _, ignored := range []string{"empty-dir", "static-site", "node-src", "orphan-meta"} {
+		if _, exists := names[ignored]; exists {
+			t.Fatalf("non-Podman folder %q should not be listed as an app", ignored)
+		}
+	}
+	if names["live-app"].RelativePath != filepath.Join("htdocs", "live-app") {
+		t.Fatalf("expected live-app to link to htdocs/live-app, got %q", names["live-app"].RelativePath)
+	}
+	if names["dockerfile-app"].Runtime != "dockerfile" {
+		t.Fatalf("expected dockerfile-app runtime=dockerfile, got %q", names["dockerfile-app"].Runtime)
+	}
+	if names["compose-app"].Runtime != "compose" {
+		t.Fatalf("expected compose-app runtime=compose, got %q", names["compose-app"].Runtime)
+	}
+	if _, err := os.Stat(filepath.Join(htdocs, "cli-only-container")); !os.IsNotExist(err) {
+		t.Fatalf("listing apps must not auto-create htdocs directory for cli-only-container")
 	}
 }
 

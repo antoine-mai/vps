@@ -32,10 +32,10 @@ export default function Sidebar({ className = "", isTerminalOpen, onTerminalTogg
     const topMenuItems = [
         { icon: LayoutDashboard, label: "Dashboard", href: "/" },
         ...(runtime.isRoot ? [{ icon: Users, label: "Users", href: "/users" }] : []),
-        { icon: Globe, label: "VHosts", href: "/vhosts" },
+        { icon: Globe, label: "Hosts", href: "/vhosts" },
         { icon: AppWindow, label: "Apps", href: "/apps" },
         ...(runtime.isRoot ? [{ icon: Box, label: "Containers", href: "/containers" }] : []),
-        { icon: CalendarClock, label: "Tasking", href: "/tasking" },
+        { icon: CalendarClock, label: "Tasks", href: "/tasking" },
         { icon: Folder, label: "Files", href: "/files" },
         { icon: Archive, label: "Backup", href: "/backup" },
     ];
@@ -104,7 +104,7 @@ export default function Sidebar({ className = "", isTerminalOpen, onTerminalTogg
                 >
                     <Braces className="h-5 w-5 shrink-0" />
                     <span className="pointer-events-none absolute left-14 top-1/2 z-50 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-md transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100">
-                        APIs
+                        Apis
                     </span>
                 </Link>
 

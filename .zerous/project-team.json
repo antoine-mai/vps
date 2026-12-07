@@ -1,0 +1,10 @@
+{
+  "updatedAt": 1796627989802,
+  "supervisorConfig": {
+    "type": "agent",
+    "selectedAgentId": "1796117130908-maithanhan@gmail.com",
+    "apiProvider": "openai",
+    "modelName": "gpt-4o-mini",
+    "selectedModel": "gemini-4-neon-medium"
+  }
+}

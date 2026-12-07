@@ -1,0 +1,110 @@
+[
+  {
+    "relPath": "client/src/routes/podman/index.tsx",
+    "type": "modified",
+    "timestamp": 1796629643585,
+    "summary": "+44 lines"
+  },
+  {
+    "relPath": "client/src/routes/containers/index.tsx",
+    "type": "modified",
+    "timestamp": 1796629643563,
+    "summary": "+64 lines"
+  },
+  {
+    "relPath": "services/containers_test.go",
+    "type": "modified",
+    "timestamp": 1796628960957,
+    "summary": "+TestResolveAppsForOwnerFiltersNonPodmanFolders, +74 lines"
+  },
+  {
+    "relPath": "services/containers.go",
+    "type": "modified",
+    "timestamp": 1796628960943,
+    "summary": "+detectPodmanDefinitionRuntime, +resolveAppsForOwner, -detectContainerAppRuntime, -95 lines"
+  },
+  {
+    "relPath": "client/src/_layouts/_components/sidebar.tsx",
+    "type": "modified",
+    "timestamp": 1796628675188,
+    "summary": "193 lines updated"
+  },
+  {
+    "relPath": "client/src/routes/apis/index.tsx",
+    "type": "modified",
+    "timestamp": 1796628656316,
+    "summary": "218 lines updated"
+  },
+  {
+    "relPath": "client/src/routes/tasking/index.tsx",
+    "type": "modified",
+    "timestamp": 1796628656305,
+    "summary": "1296 lines updated"
+  },
+  {
+    "relPath": "client/src/routes/root/users/index.tsx",
+    "type": "modified",
+    "timestamp": 1796628656294,
+    "summary": "1582 lines updated"
+  },
+  {
+    "relPath": "client/src/_layouts/dashboard.tsx",
+    "type": "modified",
+    "timestamp": 1796628656279,
+    "summary": "137 lines updated"
+  },
+  {
+    "relPath": "client/src/routes/agent/index.tsx",
+    "type": "modified",
+    "timestamp": 1796628569957,
+    "summary": "266 lines updated"
+  },
+  {
+    "relPath": "client/src/routes/vhosts/index.tsx",
+    "type": "modified",
+    "timestamp": 1796628569947,
+    "summary": "933 lines updated"
+  },
+  {
+    "relPath": "client/src/routes/root/users/index.tsx",
+    "type": "modified",
+    "timestamp": 1796628569938,
+    "summary": "1582 lines updated"
+  },
+  {
+    "relPath": "client/src/_layouts/dashboard.tsx",
+    "type": "modified",
+    "timestamp": 1796628569928,
+    "summary": "137 lines updated"
+  },
+  {
+    "relPath": "client/src/_layouts/_components/sidebar.tsx",
+    "type": "modified",
+    "timestamp": 1796628569925,
+    "summary": "193 lines updated"
+  },
+  {
+    "relPath": "routes/api/main.go",
+    "type": "modified",
+    "timestamp": 1796628326819,
+    "summary": "+1 lines"
+  },
+  {
+    "relPath": "routes/post/main.go",
+    "type": "modified",
+    "timestamp": 1796628326794,
+    "summary": "+1 lines"
+  },
+  {
+    "relPath": "client/src/routes/root/users/index.tsx",
+    "type": "modified",
+    "timestamp": 1796628205273,
+    "summary": "+28 lines"
+  },
+  {
+    "relPath": "client/src/routes/files/index.tsx",
+    "type": "modified",
+    "timestamp": 1796628177796,
+    "summary": "716 lines updated"
+  }
+]

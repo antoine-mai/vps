@@ -201,7 +201,7 @@ export default function APIsRoute({ embedded = false, owner }: APIsRouteProps = 
     }
 
     return (
-        <DashboardLayout title="APIs" description="Create and manage API credentials and IP access restrictions.">
+        <DashboardLayout title="Apis" description="Create and manage API credentials and IP access restrictions.">
             {content}
         </DashboardLayout>
     );

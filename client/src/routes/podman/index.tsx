@@ -3,8 +3,10 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
     AlertCircle,
     Box,
+    Check,
     CheckCircle2,
     Clock,
+    Copy,
     FileCode2,
     FileText,
     Folder,
@@ -71,6 +73,7 @@ export default function PodmanContainersRoute() {
     const [logsModal, setLogsModal] = useState<PodmanContainer | null>(null);
     const [logsContent, setLogsContent] = useState("");
     const [logsLoading, setLogsLoading] = useState(false);
+    const [logsCopied, setLogsCopied] = useState(false);
 
     // Dockerfile modal state
     const [dockerfileModal, setDockerfileModal] = useState<PodmanContainer | null>(null);
@@ -987,10 +990,51 @@ export default function PodmanContainersRoute() {
                             <div className="flex items-center gap-2">
                                 <Button
                                     variant="outline"
+                                    size="sm"
+                                    className="h-7 gap-1.5 px-2.5 text-xs"
+                                    disabled={logsLoading || !logsContent}
+                                    onClick={async () => {
+                                        if (!logsContent) return;
+                                        try {
+                                            if (navigator.clipboard?.writeText) {
+                                                await navigator.clipboard.writeText(logsContent);
+                                            } else {
+                                                const textarea = document.createElement("textarea");
+                                                textarea.value = logsContent;
+                                                textarea.style.position = "fixed";
+                                                textarea.style.opacity = "0";
+                                                document.body.appendChild(textarea);
+                                                textarea.select();
+                                                document.execCommand("copy");
+                                                document.body.removeChild(textarea);
+                                            }
+                                            setLogsCopied(true);
+                                            window.setTimeout(() => setLogsCopied(false), 2000);
+                                        } catch {
+                                            // Ignore clipboard errors
+                                        }
+                                    }}
+                                    title="Copy logs"
+                                >
+                                    {logsCopied ? (
+                                        <>
+                                            <Check className="h-3.5 w-3.5 text-emerald-500" />
+                                            <span>Copied</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Copy className="h-3.5 w-3.5" />
+                                            <span>Copy</span>
+                                        </>
+                                    )}
+                                </Button>
+                                <Button
+                                    variant="outline"
                                     size="icon"
                                     className="h-7 w-7"
                                     onClick={() => handleOpenLogs(logsModal)}
                                     disabled={logsLoading}
+                                    title="Refresh logs"
                                 >
                                     <RefreshCw className={`h-3.5 w-3.5 ${logsLoading ? "animate-spin" : ""}`} />
                                 </Button>

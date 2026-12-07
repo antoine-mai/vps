@@ -1,0 +1,10 @@
+{
+  "conversationId": "507c0e1c-e8d3-4be8-8345-c0b8e1129595",
+  "agentId": "1796117130908-maithanhan@gmail.com",
+  "agentCommand": "agy",
+  "customHome": "/home/antoine/.zerous/agents/maithanhan-gmail-com",
+  "rolesSignature": "4f53cda18c2baa0c",
+  "systemPromptHash": "e3b0c44298fc1c14",
+  "lastContextSyncAt": 1796629674385,
+  "updatedAt": 1796629674385
+}

@@ -108,6 +108,7 @@ func Register(mux *http.ServeMux, deps Dependencies) {
 
 	mux.Handle("GET /api/files", public(apifiles.Handler(deps.Sessions)))
 	mux.Handle("POST /api/files", public(apifiles.Handler(deps.Sessions)))
+	mux.Handle("PUT /api/files", public(apifiles.Handler(deps.Sessions)))
 	mux.Handle("PATCH /api/files", public(apifiles.Handler(deps.Sessions)))
 	mux.Handle("DELETE /api/files", public(apifiles.Handler(deps.Sessions)))
 	var userLimitsSvc *services.UserLimitsService

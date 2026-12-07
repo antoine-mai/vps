@@ -386,9 +386,9 @@ export default function FilesRoute({
                     <div className="flex items-center gap-1 shrink-0">
                         {currentParentPath && (
                             <button
-                                onClick={() => void loadDirectory("")}
+                                onClick={() => void loadDirectory(initialPath || "")}
                                 className="p-1 rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                                title="Root / Home"
+                                title={initialPath ? `Home (${initialPath})` : "Root / Home"}
                             >
                                 <Home className="h-3.5 w-3.5" />
                             </button>

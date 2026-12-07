@@ -102,34 +102,137 @@ func writeAppMeta(dir string, meta AppMeta, linuxUser LinuxUser) error {
 	return nil
 }
 
-func detectContainerAppRuntime(dir string) string {
-	if _, err := os.Stat(filepath.Join(dir, "Dockerfile")); err == nil {
-		return "dockerfile"
-	}
-	if _, err := os.Stat(filepath.Join(dir, "Containerfile")); err == nil {
-		return "dockerfile"
-	}
-	for _, name := range []string{"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", "podman-compose.yml"} {
-		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
-			return "compose"
+func detectPodmanDefinitionRuntime(dir string) (string, bool) {
+	for _, name := range []string{"Dockerfile", "Containerfile"} {
+		if info, err := os.Stat(filepath.Join(dir, name)); err == nil && !info.IsDir() {
+			return "dockerfile", true
 		}
 	}
-	if _, err := os.Stat(filepath.Join(dir, "package.json")); err == nil {
-		return "node"
+	for _, name := range []string{"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", "podman-compose.yml", "podman-compose.yaml"} {
+		if info, err := os.Stat(filepath.Join(dir, name)); err == nil && !info.IsDir() {
+			return "compose", true
+		}
 	}
-	if _, err := os.Stat(filepath.Join(dir, "requirements.txt")); err == nil {
-		return "python"
+	return "", false
+}
+
+func resolveAppsForOwner(owner, htdocsDir string, rawContainers []Container) []Container {
+	containersByName := make(map[string]Container, len(rawContainers))
+	containersByID := make(map[string]Container, len(rawContainers)*2)
+	for _, c := range rawContainers {
+		if c.Name != "" {
+			containersByName[c.Name] = c
+		}
+		if c.ID != "" {
+			containersByID[c.ID] = c
+			if len(c.ID) > 12 {
+				containersByID[c.ID[:12]] = c
+			}
+		}
 	}
-	if _, err := os.Stat(filepath.Join(dir, "composer.json")); err == nil {
-		return "php"
+
+	seenIDs := make(map[string]bool)
+	seenNames := make(map[string]bool)
+	var result []Container
+
+	entries, err := os.ReadDir(htdocsDir)
+	if err == nil {
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				continue
+			}
+			appName := entry.Name()
+			if strings.HasPrefix(appName, ".") {
+				continue
+			}
+
+			appPath := filepath.Join(htdocsDir, appName)
+			appMeta, hasMeta := readAppMeta(appPath)
+
+			var matchedContainer *Container
+			if hasMeta && appMeta.ContainerID != "" {
+				if c, ok := containersByID[appMeta.ContainerID]; ok {
+					matchedContainer = &c
+				} else if len(appMeta.ContainerID) > 12 {
+					if c, ok := containersByID[appMeta.ContainerID[:12]]; ok {
+						matchedContainer = &c
+					}
+				}
+			}
+			if matchedContainer == nil {
+				if c, ok := containersByName[appName]; ok {
+					matchedContainer = &c
+				}
+			}
+
+			podmanRuntime, hasPodmanDef := detectPodmanDefinitionRuntime(appPath)
+
+			if matchedContainer != nil {
+				c := *matchedContainer
+				if c.ID != "" {
+					seenIDs[c.ID] = true
+					if len(c.ID) > 12 {
+						seenIDs[c.ID[:12]] = true
+					}
+				}
+				if c.Name != "" {
+					seenNames[c.Name] = true
+				}
+				c.Type = "podman"
+				if appMeta.Runtime != "" {
+					c.Runtime = appMeta.Runtime
+				} else if hasPodmanDef {
+					c.Runtime = podmanRuntime
+				} else {
+					c.Runtime = "podman"
+				}
+				c.Path = appPath
+				c.RelativePath = filepath.Join("htdocs", appName)
+				result = append(result, c)
+				continue
+			}
+
+			// Without a matching Podman container, only recognize the folder as an app
+			// if it contains a valid Podman definition (Dockerfile/Containerfile/Compose).
+			if !hasPodmanDef {
+				continue
+			}
+
+			image := appMeta.Image
+			if image == "" {
+				image = detectDefaultAppImage(appPath, podmanRuntime)
+			}
+			result = append(result, Container{
+				ID:           appName,
+				Name:         appName,
+				Image:        image,
+				Engine:       "podman",
+				Owner:        owner,
+				State:        "stopped",
+				Status:       "Stopped",
+				CreatedAt:    appMeta.CreatedAt,
+				Ports:        appMeta.Ports,
+				Type:         "podman",
+				Runtime:      podmanRuntime,
+				Path:         appPath,
+				RelativePath: filepath.Join("htdocs", appName),
+			})
+		}
 	}
-	if _, err := os.Stat(filepath.Join(dir, "index.php")); err == nil {
-		return "php"
+
+	for _, c := range rawContainers {
+		if (c.ID != "" && seenIDs[c.ID]) || (c.Name != "" && seenNames[c.Name]) {
+			continue
+		}
+		c.Type = "podman"
+		if c.Runtime == "" {
+			c.Runtime = "podman"
+		}
+		result = append(result, c)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "index.html")); err == nil {
-		return "static"
-	}
-	return "podman"
+
+	sortContainers(result)
+	return result
 }
 
 func detectDefaultAppImage(dir, runtime string) string {
@@ -256,116 +359,7 @@ func (s *ContainerService) ListForOwner(owner string) []Container {
 	chownUser(htdocsDir, linuxUser)
 
 	rawContainers := s.listRawContainersForOwner(owner)
-	containersByName := make(map[string]Container)
-	containersByID := make(map[string]Container)
-	for _, c := range rawContainers {
-		if c.Name != "" {
-			containersByName[c.Name] = c
-		}
-		if c.ID != "" {
-			containersByID[c.ID] = c
-		}
-	}
-
-	seenApps := make(map[string]bool)
-	var result []Container
-
-	entries, err := os.ReadDir(htdocsDir)
-	if err == nil {
-		for _, entry := range entries {
-			if !entry.IsDir() {
-				continue
-			}
-			appName := entry.Name()
-			if strings.HasPrefix(appName, ".") {
-				continue
-			}
-			seenApps[appName] = true
-			appPath := filepath.Join(htdocsDir, appName)
-			appMeta, hasMeta := readAppMeta(appPath)
-
-			var matchedContainer *Container
-			if hasMeta && appMeta.ContainerID != "" {
-				if c, ok := containersByID[appMeta.ContainerID]; ok {
-					matchedContainer = &c
-				}
-			}
-			if matchedContainer == nil {
-				if c, ok := containersByName[appName]; ok {
-					matchedContainer = &c
-				}
-			}
-
-			if matchedContainer != nil {
-				c := *matchedContainer
-				c.Type = "podman"
-				if appMeta.Runtime != "" {
-					c.Runtime = appMeta.Runtime
-				} else {
-					c.Runtime = "podman"
-				}
-				c.Path = appPath
-				c.RelativePath = filepath.Join("htdocs", appName)
-				result = append(result, c)
-			} else {
-				runtime := appMeta.Runtime
-				if runtime == "" {
-					runtime = detectContainerAppRuntime(appPath)
-				}
-				image := appMeta.Image
-				if image == "" {
-					image = detectDefaultAppImage(appPath, runtime)
-				}
-				containerID := appMeta.ContainerID
-				if containerID == "" {
-					containerID = appName
-				}
-				result = append(result, Container{
-					ID:           containerID,
-					Name:         appName,
-					Image:        image,
-					Engine:       "podman",
-					Owner:        owner,
-					State:        "stopped",
-					Status:       "Stopped",
-					CreatedAt:    appMeta.CreatedAt,
-					Ports:        appMeta.Ports,
-					Type:         "podman",
-					Runtime:      runtime,
-					Path:         appPath,
-					RelativePath: filepath.Join("htdocs", appName),
-				})
-			}
-		}
-	}
-
-	for _, c := range rawContainers {
-		if c.Name != "" && !seenApps[c.Name] {
-			appDir := filepath.Join(htdocsDir, c.Name)
-			_ = os.MkdirAll(appDir, 0755)
-			chownUser(appDir, linuxUser)
-			_ = writeAppMeta(appDir, AppMeta{
-				Name:        c.Name,
-				Owner:       owner,
-				Type:        "podman",
-				Runtime:     "podman",
-				Image:       c.Image,
-				ContainerID: c.ID,
-				Ports:       c.Ports,
-				CreatedAt:   c.CreatedAt,
-			}, linuxUser)
-
-			c.Type = "podman"
-			c.Runtime = "podman"
-			c.Path = appDir
-			c.RelativePath = filepath.Join("htdocs", c.Name)
-			result = append(result, c)
-			seenApps[c.Name] = true
-		}
-	}
-
-	sortContainers(result)
-	return result
+	return resolveAppsForOwner(owner, htdocsDir, rawContainers)
 }
 
 func (s *ContainerService) ActionAll(engine, owner, id, action string) error {
@@ -999,96 +993,7 @@ func (s *ContainerService) listRootContainers() []Container {
 	htdocsDir := "/root/htdocs"
 	_ = os.MkdirAll(htdocsDir, 0755)
 
-	containersByName := make(map[string]Container)
-	containersByID := make(map[string]Container)
-	for _, c := range rawContainers {
-		if c.Name != "" {
-			containersByName[c.Name] = c
-		}
-		if c.ID != "" {
-			containersByID[c.ID] = c
-		}
-	}
-
-	seenApps := make(map[string]bool)
-	var result []Container
-
-	entries, err := os.ReadDir(htdocsDir)
-	if err == nil {
-		for _, entry := range entries {
-			if !entry.IsDir() {
-				continue
-			}
-			appName := entry.Name()
-			if strings.HasPrefix(appName, ".") {
-				continue
-			}
-			seenApps[appName] = true
-			appPath := filepath.Join(htdocsDir, appName)
-			appMeta, hasMeta := readAppMeta(appPath)
-
-			var matchedContainer *Container
-			if hasMeta && appMeta.ContainerID != "" {
-				if c, ok := containersByID[appMeta.ContainerID]; ok {
-					matchedContainer = &c
-				}
-			}
-			if matchedContainer == nil {
-				if c, ok := containersByName[appName]; ok {
-					matchedContainer = &c
-				}
-			}
-
-			if matchedContainer != nil {
-				c := *matchedContainer
-				c.Type = "podman"
-				if appMeta.Runtime != "" {
-					c.Runtime = appMeta.Runtime
-				} else {
-					c.Runtime = "podman"
-				}
-				c.Path = appPath
-				c.RelativePath = filepath.Join("htdocs", appName)
-				result = append(result, c)
-			} else {
-				runtime := appMeta.Runtime
-				if runtime == "" {
-					runtime = detectContainerAppRuntime(appPath)
-				}
-				image := appMeta.Image
-				if image == "" {
-					image = detectDefaultAppImage(appPath, runtime)
-				}
-				containerID := appMeta.ContainerID
-				if containerID == "" {
-					containerID = appName
-				}
-				result = append(result, Container{
-					ID:           containerID,
-					Name:         appName,
-					Image:        image,
-					Engine:       "podman",
-					Owner:        "root",
-					State:        "stopped",
-					Status:       "Stopped",
-					CreatedAt:    appMeta.CreatedAt,
-					Ports:        appMeta.Ports,
-					Type:         "podman",
-					Runtime:      runtime,
-					Path:         appPath,
-					RelativePath: filepath.Join("htdocs", appName),
-				})
-			}
-		}
-	}
-
-	for _, c := range rawContainers {
-		if !seenApps[c.Name] && (c.ID == "" || !seenApps[c.ID]) {
-			result = append(result, c)
-		}
-	}
-
-	return result
+	return resolveAppsForOwner("root", htdocsDir, rawContainers)
 }
 
 func containerPorts(value any) []string {

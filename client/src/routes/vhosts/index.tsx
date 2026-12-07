@@ -67,12 +67,12 @@ export default function VHostsRoute({
 
 function VHostsUserStandalone() {
     return (
-        <DashboardLayout title="Virtual Hosts">
+        <DashboardLayout title="Hosts">
             <div className="space-y-6">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">Virtual Hosts</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">Hosts</h1>
                     <p className="text-xs text-muted-foreground mt-1">
-                        Virtual hosts and domains configured for your account.
+                        Hosts and domains configured for your account.
                     </p>
                 </div>
                 <VHostsContent />
@@ -107,7 +107,7 @@ function VHostsStandalone() {
     }, []);
 
     return (
-        <DashboardLayout title="VHosts" fullWidth>
+        <DashboardLayout title="Hosts" fullWidth>
             <div className="grid h-full grid-cols-1 overflow-hidden md:grid-cols-[200px_1fr]">
                 {/* Subsidebar */}
                 <aside className="flex h-full flex-col overflow-y-auto border-r border-border bg-card/60">
@@ -179,7 +179,7 @@ function VHostsStandalone() {
                     <main className="overflow-y-auto p-6">
                         <VHostsContent
                             ownerFilter={undefined}
-                            pageTitle="Caddyfile — All VHosts"
+                            pageTitle="Caddyfile — All Hosts"
                             activeOwner="caddyfile"
                         />
                     </main>
@@ -315,11 +315,11 @@ function VHostsContent({
         try {
             const response = await fetch(endpoint, { cache: "no-store" });
             if (!response.ok)
-                throw new Error((await response.text()) || "Failed to load virtual hosts");
+                throw new Error((await response.text()) || "Failed to load hosts");
             const data: { vhosts?: CaddyVHost[] } = await response.json();
             setVhosts((data.vhosts ?? []).filter((v) => v.server === "caddy"));
         } catch (loadError) {
-            setError(loadError instanceof Error ? loadError.message : "Failed to load virtual hosts");
+            setError(loadError instanceof Error ? loadError.message : "Failed to load hosts");
         } finally {
             setLoading(false);
         }
@@ -357,10 +357,10 @@ function VHostsContent({
                 : `/api/vhost/${encodeURIComponent(hostname)}`;
             const response = await fetch(ep, { method: "DELETE" });
             if (!response.ok)
-                throw new Error((await response.text()) || "Failed to delete virtual host");
+                throw new Error((await response.text()) || "Failed to delete host");
             await loadVHosts();
         } catch (deleteError) {
-            setError(deleteError instanceof Error ? deleteError.message : "Failed to delete virtual host");
+            setError(deleteError instanceof Error ? deleteError.message : "Failed to delete host");
         } finally {
             setDeleting(null);
         }
@@ -373,22 +373,22 @@ function VHostsContent({
                 <div className="min-w-0">
                     {embedded ? (
                         <>
-                            <h3 className="text-sm font-semibold text-foreground">Virtual Hosts</h3>
+                            <h3 className="text-sm font-semibold text-foreground">Hosts</h3>
                             <p className="text-xs text-muted-foreground">
-                                Virtual hosts owned by {ownerFilter || "this user"}.
+                                Hosts owned by {ownerFilter || "this user"}.
                             </p>
                         </>
                     ) : pageTitle ? (
                         <>
                             <h2 className="text-base font-semibold text-foreground">{pageTitle}</h2>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                                {filtered.length} of {baseVHosts.length} virtual host
+                                {filtered.length} of {baseVHosts.length} host
                                 {baseVHosts.length !== 1 ? "s" : ""}
                             </p>
                         </>
                     ) : (
                         <p className="text-xs text-muted-foreground">
-                            {filtered.length} of {baseVHosts.length} virtual host
+                            {filtered.length} of {baseVHosts.length} host
                             {baseVHosts.length !== 1 ? "s" : ""}
                         </p>
                     )}
@@ -412,7 +412,7 @@ function VHostsContent({
 
                     <Button size="sm" className="gap-2" onClick={() => setCreateOpen(true)}>
                         <Plus className="h-4 w-4" />
-                        Create VHost
+                        Create Host
                     </Button>
 
                     {ownerFilter && runtime.isRoot ? (
@@ -461,13 +461,13 @@ function VHostsContent({
             ) : filtered.length === 0 ? (
                 <div className="flex min-h-64 flex-col items-center justify-center rounded-md border border-dashed border-border text-center">
                     <Globe className="mb-3 h-9 w-9 text-muted-foreground/40" />
-                    <p className="text-sm font-medium text-foreground">No virtual hosts found</p>
+                    <p className="text-sm font-medium text-foreground">No hosts found</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                         {runtime.isRoot
                             ? (ownerFilter
                                 ? `Add a host block to ${ownerFilter}.caddy, then reload Caddy.`
                                 : "Add a host block to /etc/caddy/Caddyfile or a user's .caddy file, then reload Caddy.")
-                            : "No virtual hosts have been configured for your account yet."}
+                            : "No hosts have been configured for your account yet."}
                     </p>
                 </div>
             ) : (
@@ -580,7 +580,7 @@ function VHostsContent({
                         <div className="flex items-center justify-between border-b border-border px-5 py-4">
                             <div className="flex items-center gap-2.5">
                                 <Trash2 className="h-4 w-4 text-destructive" />
-                                <h3 className="text-sm font-semibold">Delete Virtual Host</h3>
+                                <h3 className="text-sm font-semibold">Delete Host</h3>
                             </div>
                             <button type="button" onClick={() => setDeleteTarget(null)} aria-label="Close">
                                 <X className="h-4 w-4" />
@@ -588,7 +588,7 @@ function VHostsContent({
                         </div>
                         <div className="space-y-3 p-5">
                             <p className="text-sm text-muted-foreground">
-                                Remove this virtual host from the configuration?
+                                Remove this host from the configuration?
                             </p>
                             <div className="border border-destructive/20 bg-destructive/5 px-3 py-2.5">
                                 <p className="font-mono text-sm font-semibold text-destructive">{deleteTarget}</p>
@@ -793,12 +793,12 @@ function CreateVHostModal({
             });
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(text || "Failed to create virtual host.");
+                throw new Error(text || "Failed to create host.");
             }
             onCreated();
             onClose();
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to create virtual host.");
+            setError(err instanceof Error ? err.message : "Failed to create host.");
         } finally {
             setLoading(false);
         }
@@ -811,7 +811,7 @@ function CreateVHostModal({
                 <div className="flex items-center justify-between border-b border-border px-5 py-4">
                     <div className="flex items-center gap-2">
                         <Globe className="h-4 w-4 text-primary" />
-                        <h3 className="text-sm font-semibold text-foreground">Create Virtual Host</h3>
+                        <h3 className="text-sm font-semibold text-foreground">Create Host</h3>
                     </div>
                     <button type="button" onClick={onClose} aria-label="Close">
                         <X className="h-4 w-4" />
@@ -922,7 +922,7 @@ function CreateVHostModal({
                         </Button>
                         <Button type="submit" disabled={loading} className="gap-2">
                             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                            Create Virtual Host
+                            Create Host
                         </Button>
                     </div>
                 </form>
