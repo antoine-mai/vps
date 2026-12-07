@@ -239,11 +239,11 @@ const DEFAULT_LIBRARY_IMAGES: LibraryImage[] = [
     {
         id: "node",
         name: "Node.js",
-        image: "node:20-alpine",
+        image: "node:24-alpine",
         category: "runtime",
         description: "JavaScript runtime built on Chrome's V8 engine for building fast web apps and APIs.",
         defaultPorts: [{ host: "3000", container: "3000" }],
-        tags: ["20-alpine", "22-alpine", "latest", "lts-alpine"],
+        tags: ["24-alpine", "22-alpine", "20-alpine", "latest", "lts-alpine"],
         enabled: true,
     },
     {

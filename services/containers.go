@@ -238,7 +238,7 @@ func resolveAppsForOwner(owner, htdocsDir string, rawContainers []Container) []C
 func detectDefaultAppImage(dir, runtime string) string {
 	switch runtime {
 	case "node":
-		return "node:20-alpine"
+		return "node:24-alpine"
 	case "python":
 		return "python:3.12-alpine"
 	case "php":

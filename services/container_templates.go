@@ -219,13 +219,13 @@ func DefaultLibraryTemplates() []LibraryTemplate {
 		{
 			ID:          "node",
 			Name:        "Node.js",
-			Image:       "node:20-alpine",
+			Image:       "node:24-alpine",
 			Category:    "runtime",
 			Description: "JavaScript runtime built on Chrome's V8 engine for building fast web apps and APIs.",
 			DefaultPorts: []PortMapping{
 				{Host: "3000", Container: "3000"},
 			},
-			Tags:    []string{"20-alpine", "22-alpine", "latest", "lts-alpine"},
+			Tags:    []string{"24-alpine", "22-alpine", "20-alpine", "latest", "lts-alpine"},
 			Enabled: true,
 		},
 		{
