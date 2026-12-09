@@ -1,5 +1,11 @@
 [
   {
+    "relPath": "client/public/version.json",
+    "type": "modified",
+    "timestamp": 1796798179505,
+    "summary": "2 lines updated"
+  },
+  {
     "relPath": "client/src/routes/root/users/index.tsx",
     "type": "modified",
     "timestamp": 1796797215586,
