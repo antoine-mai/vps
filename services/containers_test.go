@@ -179,3 +179,18 @@ func TestResolveAppsForOwnerFiltersNonPodmanFolders(t *testing.T) {
 	}
 }
 
+func TestFindComposeFile(t *testing.T) {
+	dir := t.TempDir()
+	if _, ok := findComposeFile(dir); ok {
+		t.Fatal("expected no compose file in empty dir")
+	}
+	composePath := filepath.Join(dir, "docker-compose.yml")
+	if err := os.WriteFile(composePath, []byte("services:\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := findComposeFile(dir)
+	if !ok || got != composePath {
+		t.Fatalf("got (%q, %v), want (%q, true)", got, ok, composePath)
+	}
+}
+

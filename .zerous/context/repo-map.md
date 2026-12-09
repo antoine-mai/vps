@@ -1,28 +1,11 @@
 # Live Workspace Repository Map
-Updated: 2026-12-07T08:27:40.636Z | Indexed Files: 145
+Updated: 2026-12-09T02:51:42.375Z | Indexed Files: 145
 Go Modules
 
 ## Recent Realtime Workspace Changes
-- [MODIFIED] `client/public/version.json` (just now) — 2 lines updated
-- [MODIFIED] `client/src/routes/containers/index.tsx` (1m ago) — 2935 lines updated
-- [MODIFIED] `services/containers.go` (1m ago) — 1138 lines updated
-- [MODIFIED] `services/container_templates.go` (1m ago) — 577 lines updated
-- [MODIFIED] `client/public/version.json` (3m ago) — 2 lines updated
-- [MODIFIED] `client/public/version.json` (12m ago) — 2 lines updated
-- [MODIFIED] `client/src/routes/podman/index.tsx` (40m ago) — +44 lines
-- [MODIFIED] `client/src/routes/containers/index.tsx` (40m ago) — +64 lines
-- [MODIFIED] `services/containers_test.go` (51m ago) — +TestResolveAppsForOwnerFiltersNonPodmanFolders, +74 lines
-- [MODIFIED] `services/containers.go` (51m ago) — +detectPodmanDefinitionRuntime, +resolveAppsForOwner, -detectContainerAppRuntime, -95 lines
-- [MODIFIED] `client/src/_layouts/_components/sidebar.tsx` (56m ago) — 193 lines updated
-- [MODIFIED] `client/src/routes/apis/index.tsx` (56m ago) — 218 lines updated
-- [MODIFIED] `client/src/routes/tasking/index.tsx` (56m ago) — 1296 lines updated
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (56m ago) — 1582 lines updated
-- [MODIFIED] `client/src/_layouts/dashboard.tsx` (56m ago) — 137 lines updated
-- [MODIFIED] `client/src/routes/agent/index.tsx` (58m ago) — 266 lines updated
-- [MODIFIED] `client/src/routes/vhosts/index.tsx` (58m ago) — 933 lines updated
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (58m ago) — 1582 lines updated
-- [MODIFIED] `client/src/_layouts/dashboard.tsx` (58m ago) — 137 lines updated
-- [MODIFIED] `client/src/_layouts/_components/sidebar.tsx` (58m ago) — 193 lines updated
+- [MODIFIED] `client/public/version.json` (14s ago) — 2 lines updated
+- [MODIFIED] `routes/post/main.go` (32h ago) — 253 lines updated
+- [MODIFIED] `routes/post/user/delete/main.go` (32h ago) — +stopUserProcesses, +runBestEffort, +hasUserProcesses, +waitForNoUserProcesses, +110 lines
 
 ## File & Symbol Index (with 1-based line ranges)
 
@@ -584,11 +567,17 @@ Go Modules
 - [L8-L19] `func TestGenerateUsername(t *testing.T)`
 - [L21-L32] `func TestUsernamePattern(t *testing.T)`
 
-### `routes/post/user/delete/main.go` (57 lines)
-- [L12-L14] `type request struct`
-- [L16-L18] `type response struct`
-- [L20-L47] `func Handler() http.Handler`
-- [L49-L56] `func writeJSON(w http.ResponseWriter, statusCode int, payload any)`
+### `routes/post/user/delete/main.go` (167 lines)
+- [L16-L18] `type request struct`
+- [L20-L22] `type response struct`
+- [L24-L74] `func Handler(settings *services.SettingsService) http.Handler`
+- [L76-L104] `func stopUserProcesses(username, uid string)`
+- [L106-L110] `func runBestEffort(timeout time.Duration, name string, args ...string)`
+- [L112-L117] `func hasUserProcesses(username string) bool`
+- [L119-L128] `func waitForNoUserProcesses(username string, timeout time.Duration) bool`
+- [L130-L146] `func listRemainingProcesses(username string) string`
+- [L148-L157] `func cleanupUserDatabaseRecords(settings *services.SettingsService, username string)`
+- [L159-L166] `func writeJSON(w http.ResponseWriter, statusCode int, payload any)`
 
 ### `routes/post/user/limits/main.go` (51 lines)
 - [L11-L50] `func Handler(sessions *services.SessionService, limitsSvc *services.UserLimitsService) htt`
@@ -716,49 +705,50 @@ Go Modules
 - [L26-L38] `func TestDefaultContainerTemplates(t *testing.T)`
 - [L40-L101] `func TestSaveAndResetContainerTemplates(t *testing.T)`
 
-### `services/containers.go` (1138 lines)
+### `services/containers.go` (1245 lines)
 - [L28-L31] `type ContainerDockerfile struct`
 - [L33-L48] `type Container struct`
 - [L50-L59] `type AppMeta struct`
 - [L61-L77] `func readAppMeta(dir string) (AppMeta, bool)`
 - [L79-L90] `func chownUser(path string, linuxUser LinuxUser)`
 - [L92-L103] `func writeAppMeta(dir string, meta AppMeta, linuxUser LinuxUser) error`
-- [L105-L117] `func detectPodmanDefinitionRuntime(dir string) (string, bool)`
-- [L119-L236] `func resolveAppsForOwner(owner, htdocsDir string, rawContainers []Container) []Container`
-- [L238-L255] `func detectDefaultAppImage(dir, runtime string) string`
-- [L257-L259] `type containerCommandRunner interface`
-- [L261-L263] `type containerTimeoutRunner interface`
-- [L265] `type timedContainerCommandRunner struct{}`
-- [L282-L285] `type ContainerService struct`
-- [L287-L289] `func NewContainerService() *ContainerService`
-- [L568-L602] `func containerDockerfilePathFromInspect(output []byte, engine, owner string) (string, erro`
-- [L604-L617] `func readContainerDockerfile(path string) (ContainerDockerfile, error)`
-- [L619-L652] `func writeContainerDockerfile(path, content string) (ContainerDockerfile, error)`
-- [L654-L658] `func pathWithin(path, root string) bool`
-- [L660-L675] `func checkContainerOwnerAccess(owner string) error`
-- [L677-L708] `func podmanOwnerCommand(owner string, args ...string) (string, []string, error)`
-- [L709-L714] `func validatePodmanEngine(engine string) error`
-- [L732-L743] `type CreateContainerInput struct`
-- [L745-L816] `func buildCreateContainerArgs(input CreateContainerInput) ([]string, error)`
-- [L972-L983] `func containerActionArgs(id, action string) ([]string, error)`
-- [L985-L988] `func isCurrentUser(username string) bool`
-- [L999-L1012] `func containerPorts(value any) []string`
-- [L1014-L1029] `func parsePodmanContainers(output []byte, owner string) []Container`
-- [L1031-L1043] `func textField(item map[string]any, key string) string`
-- [L1045-L1052] `func firstTextField(item map[string]any, keys ...string) string`
-- [L1054-L1059] `func firstName(item map[string]any) string`
-- [L1061-L1074] `func joinedField(value any) string`
-- [L1076-L1104] `func podmanPorts(value any) []string`
-- [L1106-L1115] `func numberText(value any) string`
-- [L1117-L1125] `func formatCreatedAt(value any) string`
-- [L1127-L1137] `func sortContainers(containers []Container)`
+- [L114-L125] `func findComposeFile(dir string) (string, bool)`
+- [L127-L137] `func detectPodmanDefinitionRuntime(dir string) (string, bool)`
+- [L139-L256] `func resolveAppsForOwner(owner, htdocsDir string, rawContainers []Container) []Container`
+- [L258-L275] `func detectDefaultAppImage(dir, runtime string) string`
+- [L277-L279] `type containerCommandRunner interface`
+- [L281-L283] `type containerTimeoutRunner interface`
+- [L285] `type timedContainerCommandRunner struct{}`
+- [L302-L305] `type ContainerService struct`
+- [L307-L309] `func NewContainerService() *ContainerService`
+- [L675-L709] `func containerDockerfilePathFromInspect(output []byte, engine, owner string) (string, erro`
+- [L711-L724] `func readContainerDockerfile(path string) (ContainerDockerfile, error)`
+- [L726-L759] `func writeContainerDockerfile(path, content string) (ContainerDockerfile, error)`
+- [L761-L765] `func pathWithin(path, root string) bool`
+- [L767-L782] `func checkContainerOwnerAccess(owner string) error`
+- [L784-L815] `func podmanOwnerCommand(owner string, args ...string) (string, []string, error)`
+- [L816-L821] `func validatePodmanEngine(engine string) error`
+- [L839-L850] `type CreateContainerInput struct`
+- [L852-L923] `func buildCreateContainerArgs(input CreateContainerInput) ([]string, error)`
+- [L1079-L1090] `func containerActionArgs(id, action string) ([]string, error)`
+- [L1092-L1095] `func isCurrentUser(username string) bool`
+- [L1106-L1119] `func containerPorts(value any) []string`
+- [L1121-L1136] `func parsePodmanContainers(output []byte, owner string) []Container`
+- [L1138-L1150] `func textField(item map[string]any, key string) string`
+- [L1152-L1159] `func firstTextField(item map[string]any, keys ...string) string`
+- [L1161-L1166] `func firstName(item map[string]any) string`
+- [L1168-L1181] `func joinedField(value any) string`
+- [L1183-L1211] `func podmanPorts(value any) []string`
+- [L1213-L1222] `func numberText(value any) string`
+- [L1224-L1232] `func formatCreatedAt(value any) string`
 
-### `services/containers_test.go` (182 lines)
+### `services/containers_test.go` (197 lines)
 - [L10-L32] `func TestParseRootPodmanContainers(t *testing.T)`
 - [L34-L56] `func TestParsePodmanContainers(t *testing.T)`
 - [L58-L72] `func TestContainerActionArgs(t *testing.T)`
 - [L74-L108] `func TestBuildCreateContainerArgs(t *testing.T)`
 - [L110-L180] `func TestResolveAppsForOwnerFiltersNonPodmanFolders(t *testing.T)`
+- [L182-L195] `func TestFindComposeFile(t *testing.T)`
 
 ### `services/cron_tasks.go` (415 lines)
 - [L17-L29] `type CronTask struct`

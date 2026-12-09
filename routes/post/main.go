@@ -45,7 +45,7 @@ func Register(mux *http.ServeMux, deps Dependencies) {
 	mux.Handle("POST /post/login", postOnly(deps.Startup, deps.Sessions, postlogin.Handler(deps.Auth, deps.Sessions)))
 	mux.Handle("POST /post/user/login", postOnly(deps.Startup, deps.Sessions, userlogin.Handler(deps.Auth)))
 	mux.Handle("POST /post/user/add", postOnly(deps.Startup, deps.Sessions, useradd.Handler(deps.Settings)))
-	mux.Handle("POST /post/user/delete", postOnly(deps.Startup, deps.Sessions, userdelete.Handler()))
+	mux.Handle("POST /post/user/delete", postOnly(deps.Startup, deps.Sessions, userdelete.Handler(deps.Settings)))
 	mux.Handle("GET /post/session", postOnly(deps.Startup, deps.Sessions, session.Handler(deps.Sessions)))
 	mux.Handle("GET /post/system", postOnly(deps.Startup, deps.Sessions, authenticatedSystemHandler(deps.Sessions, deps.System)))
 	mux.Handle("GET /post/update", postOnly(deps.Startup, deps.Sessions, update.CheckHandler(deps.Update)))

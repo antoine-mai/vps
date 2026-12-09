@@ -102,16 +102,36 @@ func writeAppMeta(dir string, meta AppMeta, linuxUser LinuxUser) error {
 	return nil
 }
 
+var composeFileNames = []string{
+	"compose.yml",
+	"compose.yaml",
+	"docker-compose.yml",
+	"docker-compose.yaml",
+	"podman-compose.yml",
+	"podman-compose.yaml",
+}
+
+func findComposeFile(dir string) (string, bool) {
+	if dir == "" {
+		return "", false
+	}
+	for _, name := range composeFileNames {
+		candidate := filepath.Join(dir, name)
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+			return candidate, true
+		}
+	}
+	return "", false
+}
+
 func detectPodmanDefinitionRuntime(dir string) (string, bool) {
 	for _, name := range []string{"Dockerfile", "Containerfile"} {
 		if info, err := os.Stat(filepath.Join(dir, name)); err == nil && !info.IsDir() {
 			return "dockerfile", true
 		}
 	}
-	for _, name := range []string{"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", "podman-compose.yml", "podman-compose.yaml"} {
-		if info, err := os.Stat(filepath.Join(dir, name)); err == nil && !info.IsDir() {
-			return "compose", true
-		}
+	if _, ok := findComposeFile(dir); ok {
+		return "compose", true
 	}
 	return "", false
 }
@@ -362,6 +382,64 @@ func (s *ContainerService) ListForOwner(owner string) []Container {
 	return resolveAppsForOwner(owner, htdocsDir, rawContainers)
 }
 
+func (s *ContainerService) composeWorkingDirFromInspect(owner, containerID string) string {
+	if containerID == "" || !allowedContainerID.MatchString(containerID) {
+		return ""
+	}
+	output, err := s.runForOwner("podman", owner, "inspect", containerID)
+	if err != nil {
+		return ""
+	}
+	var inspected []map[string]any
+	if json.Unmarshal(output, &inspected) != nil || len(inspected) == 0 {
+		return ""
+	}
+	config, _ := inspected[0]["Config"].(map[string]any)
+	labels, _ := config["Labels"].(map[string]any)
+	for _, key := range []string{"com.docker.compose.project.working_dir", "mthan.app.path"} {
+		if value := strings.TrimSpace(fmt.Sprint(labels[key])); value != "" && value != "<nil>" {
+			return filepath.Clean(value)
+		}
+	}
+	return ""
+}
+
+func (s *ContainerService) resolveAppComposeFile(owner, htdocsDir, appName, id, containerID string) (string, bool) {
+	for _, candidate := range []string{appName, id} {
+		if candidate == "" {
+			continue
+		}
+		appDir := filepath.Join(htdocsDir, candidate)
+		if pathWithin(appDir, htdocsDir) {
+			if composeFile, ok := findComposeFile(appDir); ok {
+				return composeFile, true
+			}
+		}
+	}
+	if workingDir := s.composeWorkingDirFromInspect(owner, containerID); workingDir != "" {
+		if composeFile, ok := findComposeFile(workingDir); ok {
+			return composeFile, true
+		}
+	}
+	return "", false
+}
+
+func (s *ContainerService) restartCompose(owner, composeFile string) error {
+	if output, err := s.runForOwnerWithTimeout(3*time.Minute, "podman", owner, "compose", "-f", composeFile, "down"); err != nil {
+		if msg := strings.TrimSpace(string(output)); msg != "" {
+			return errors.New(msg)
+		}
+		return err
+	}
+	if output, err := s.runForOwnerWithTimeout(3*time.Minute, "podman", owner, "compose", "-f", composeFile, "up", "-d"); err != nil {
+		if msg := strings.TrimSpace(string(output)); msg != "" {
+			return errors.New(msg)
+		}
+		return err
+	}
+	return nil
+}
+
 func (s *ContainerService) ActionAll(engine, owner, id, action string) error {
 	if _, err := containerActionArgs(id, action); err != nil {
 		return err
@@ -375,6 +453,24 @@ func (s *ContainerService) ActionAll(engine, owner, id, action string) error {
 	if owner == "root" || owner == "system" {
 		if engine == "" {
 			engine = "podman"
+		}
+		if action == "restart" {
+			appName := id
+			containerID := id
+			for _, c := range s.listRawContainersForOwner("root") {
+				if c.ID == id || c.Name == id {
+					if c.Name != "" {
+						appName = c.Name
+					}
+					if c.ID != "" {
+						containerID = c.ID
+					}
+					break
+				}
+			}
+			if composeFile, ok := s.resolveAppComposeFile("root", "/root/htdocs", appName, id, containerID); ok {
+				return s.restartCompose("root", composeFile)
+			}
 		}
 		args, err := containerActionArgs(id, action)
 		if err != nil {
@@ -415,6 +511,17 @@ func (s *ContainerService) ActionAll(engine, owner, id, action string) error {
 			_ = os.RemoveAll(appDir)
 		}
 		return nil
+	}
+
+	if action == "restart" {
+		htdocsDir := filepath.Join(linuxUser.Home, "htdocs")
+		containerID := ""
+		if matchedContainer != nil {
+			containerID = matchedContainer.ID
+		}
+		if composeFile, ok := s.resolveAppComposeFile(owner, htdocsDir, appName, id, containerID); ok {
+			return s.restartCompose(owner, composeFile)
+		}
 	}
 
 	if matchedContainer != nil {
