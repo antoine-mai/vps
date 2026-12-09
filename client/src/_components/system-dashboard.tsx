@@ -6,7 +6,7 @@ import Api from "_utils/api";
 type SystemStatus = {
     cpu: { cores: number; model: string; usage: number };
     memory: { total: number; used: number; usage: number };
-    storage: { total: number; used: number; usage: number };
+    storage: { total: number; used: number; usage: number; path?: string };
     network: { received: number; sent: number };
 };
 
@@ -99,13 +99,22 @@ export default function SystemDashboard() {
                 progress={status.memory.usage}
                 description={`${status.memory.usage.toFixed(1)}% in use`}
             />
-            <MetricCard
-                icon={HardDrive}
-                title="Storage"
-                value={`${formatBytes(status.storage.used)} / ${formatBytes(status.storage.total)}`}
-                progress={status.storage.usage}
-                description={`${status.storage.usage.toFixed(1)}% used on /`}
-            />
+            {status.storage.total > 0 ? (
+                <MetricCard
+                    icon={HardDrive}
+                    title="Storage"
+                    value={`${formatBytes(status.storage.used)} / ${formatBytes(status.storage.total)}`}
+                    progress={status.storage.usage}
+                    description={`${status.storage.usage.toFixed(1)}% used on /`}
+                />
+            ) : (
+                <MetricCard
+                    icon={HardDrive}
+                    title="Storage"
+                    value={formatBytes(status.storage.used)}
+                    description={status.storage.path ? `Used in ${status.storage.path}` : "Home directory usage"}
+                />
+            )}
             <MetricCard
                 icon={Network}
                 title="Network"

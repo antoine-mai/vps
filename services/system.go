@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -34,6 +35,7 @@ type StorageStatus struct {
 	Total uint64  `json:"total"`
 	Used  uint64  `json:"used"`
 	Usage float64 `json:"usage"`
+	Path  string  `json:"path,omitempty"`
 }
 
 type NetworkStatus struct {
@@ -41,9 +43,21 @@ type NetworkStatus struct {
 	Sent     uint64 `json:"sent"`
 }
 
-type SystemService struct{}
+type userStorageCacheEntry struct {
+	used      uint64
+	expiresAt time.Time
+}
 
-func NewSystemService() *SystemService { return &SystemService{} }
+type SystemService struct {
+	storageCacheMu sync.Mutex
+	storageCache   map[string]userStorageCacheEntry
+}
+
+func NewSystemService() *SystemService {
+	return &SystemService{
+		storageCache: make(map[string]userStorageCacheEntry),
+	}
+}
 
 func (s *SystemService) Status() (SystemStatus, error) {
 	cpu, err := cpuStatus()
@@ -64,6 +78,65 @@ func (s *SystemService) Status() (SystemStatus, error) {
 	}
 
 	return SystemStatus{CPU: cpu, Memory: memory, Storage: storage, Network: network}, nil
+}
+
+// StatusForUser returns real-time CPU, memory, and network stats along with
+// only the authenticated user's home directory storage usage (never exposing
+// total VPS disk capacity).
+func (s *SystemService) StatusForUser(username string) (SystemStatus, error) {
+	cpu, err := cpuStatus()
+	if err != nil {
+		return SystemStatus{}, err
+	}
+	memory, err := memoryStatus()
+	if err != nil {
+		return SystemStatus{}, err
+	}
+	network, err := networkStatus()
+	if err != nil {
+		return SystemStatus{}, err
+	}
+
+	storage := s.userStorageStatus(username)
+	return SystemStatus{CPU: cpu, Memory: memory, Storage: storage, Network: network}, nil
+}
+
+func (s *SystemService) userStorageStatus(username string) StorageStatus {
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return StorageStatus{}
+	}
+
+	homeDir := "/home/" + username
+	if username == "root" {
+		homeDir = "/root"
+	} else if user, found, _ := HomeUser(username); found && user.Home != "" {
+		homeDir = user.Home
+	}
+
+	now := time.Now()
+	s.storageCacheMu.Lock()
+	if s.storageCache != nil {
+		if entry, ok := s.storageCache[homeDir]; ok && now.Before(entry.expiresAt) {
+			s.storageCacheMu.Unlock()
+			return StorageStatus{Used: entry.used, Path: homeDir}
+		}
+	}
+	s.storageCacheMu.Unlock()
+
+	used := UserHomeSize(homeDir)
+
+	s.storageCacheMu.Lock()
+	if s.storageCache == nil {
+		s.storageCache = make(map[string]userStorageCacheEntry)
+	}
+	s.storageCache[homeDir] = userStorageCacheEntry{
+		used:      used,
+		expiresAt: time.Now().Add(30 * time.Second),
+	}
+	s.storageCacheMu.Unlock()
+
+	return StorageStatus{Used: used, Path: homeDir}
 }
 
 func cpuStatus() (CPUStatus, error) {

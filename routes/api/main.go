@@ -60,11 +60,12 @@ func Register(mux *http.ServeMux, deps Dependencies) {
 	})))
 
 	mux.Handle("GET /api/system", public(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := requestSession(r, deps.Sessions); !ok {
+		session, ok := requestSession(r, deps.Sessions)
+		if !ok {
 			http.Error(w, "session invalid", http.StatusUnauthorized)
 			return
 		}
-		status, err := deps.System.Status()
+		status, err := deps.System.StatusForUser(session.Username)
 		if err != nil {
 			http.Error(w, "system information unavailable", http.StatusInternalServerError)
 			return

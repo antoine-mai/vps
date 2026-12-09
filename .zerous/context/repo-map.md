@@ -1,28 +1,28 @@
 # Live Workspace Repository Map
-Updated: 2026-12-09T07:03:50.367Z | Indexed Files: 146
+Updated: 2026-12-09T08:14:06.684Z | Indexed Files: 147
 Go Modules
 
 ## Recent Realtime Workspace Changes
-- [DELETED] `scripts/deploy.sh` (7m ago) — deleted
-- [MODIFIED] `client/public/version.json` (8m ago) — 2 lines updated
-- [MODIFIED] `client/public/version.json` (27m ago) — 2 lines updated
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (43m ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
-- [MODIFIED] `main.go` (44m ago) — +6 lines
-- [MODIFIED] `routes/post/main.go` (44m ago) — +1 lines
-- [MODIFIED] `routes/post/user/delete/main.go` (44m ago) — +1 lines
-- [MODIFIED] `routes/post/user/list/main.go` (44m ago) — +7 lines
-- [MODIFIED] `routes/post/user/suspend/main.go` (44m ago) — +expirationRequest, +ExpirationHandler, +58 lines
-- [MODIFIED] `schema.sql` (44m ago) — +10 lines
-- [MODIFIED] `services/user_suspend.go` (44m ago) — +94 lines
-- [MODIFIED] `services/linux_users.go` (44m ago) — +1 lines
-- [MODIFIED] `services/vhosts_test.go` (48m ago) — +TestBuildSuspendedCaddyfile, +23 lines
-- [MODIFIED] `services/vhosts.go` (48m ago) — +extractCaddySiteAddresses, +buildSuspendedCaddyfile, -extractCaddyHostnames, +120 lines
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (54m ago) — +handleConfirmSuspend, +202 lines
-- [MODIFIED] `schema.sql` (54m ago) — +10 lines
-- [MODIFIED] `routes/post/main.go` (54m ago) — +3 lines
-- [MODIFIED] `routes/post/user/delete/main.go` (54m ago) — +1 lines
-- [MODIFIED] `routes/post/user/list/main.go` (54m ago) — +11 lines
-- [CREATED] `routes/post/user/suspend/main.go` (54m ago) — created (69 lines: request, response, Handler, writeJSON)
+- [CREATED] `services/system_test.go` (30m ago) — created (41 lines: TestSystemServiceStatusForUserHidesTotalVPSStorage, TestUserStorageStatusCachesResult)
+- [MODIFIED] `client/src/_components/system-dashboard.tsx` (30m ago) — +9 lines
+- [MODIFIED] `routes/api/main.go` (30m ago) — +1 lines
+- [MODIFIED] `services/system.go` (30m ago) — +userStorageCacheEntry, +73 lines
+- [DELETED] `scripts/deploy.sh` (1h ago) — deleted
+- [MODIFIED] `client/public/version.json` (1h ago) — 2 lines updated
+- [MODIFIED] `client/public/version.json` (1h ago) — 2 lines updated
+- [MODIFIED] `client/src/routes/root/users/index.tsx` (1h ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
+- [MODIFIED] `main.go` (1h ago) — +6 lines
+- [MODIFIED] `routes/post/main.go` (1h ago) — +1 lines
+- [MODIFIED] `routes/post/user/delete/main.go` (1h ago) — +1 lines
+- [MODIFIED] `routes/post/user/list/main.go` (1h ago) — +7 lines
+- [MODIFIED] `routes/post/user/suspend/main.go` (1h ago) — +expirationRequest, +ExpirationHandler, +58 lines
+- [MODIFIED] `schema.sql` (1h ago) — +10 lines
+- [MODIFIED] `services/user_suspend.go` (1h ago) — +94 lines
+- [MODIFIED] `services/linux_users.go` (1h ago) — +1 lines
+- [MODIFIED] `services/vhosts_test.go` (1h ago) — +TestBuildSuspendedCaddyfile, +23 lines
+- [MODIFIED] `services/vhosts.go` (1h ago) — +extractCaddySiteAddresses, +buildSuspendedCaddyfile, -extractCaddyHostnames, +120 lines
+- [MODIFIED] `client/src/routes/root/users/index.tsx` (2h ago) — +handleConfirmSuspend, +202 lines
+- [MODIFIED] `schema.sql` (2h ago) — +10 lines
 
 ## File & Symbol Index (with 1-based line ranges)
 
@@ -86,12 +86,12 @@ Go Modules
 - [L142-L147] `const handleRevert = (...) =>`
 - [L149-L156] `const handleClose = (...) =>`
 
-### `client/src/_components/system-dashboard.tsx` (126 lines)
+### `client/src/_components/system-dashboard.tsx` (135 lines)
 - [L6-L11] `type SystemStatus =`
 - [L13-L19] `type MetricCardProps =`
 - [L21] `function MetricCard({ icon: Icon, title, value, description, progress }: MetricCardProps)`
-- [L46-L117] `export default function SystemDashboard()`
-- [L119-L125] `function formatBytes(bytes: number)`
+- [L46-L126] `export default function SystemDashboard()`
+- [L128-L134] `function formatBytes(bytes: number)`
 
 ### `client/src/_components/terminal-panel.tsx` (325 lines | used by: client/src/_components/user-terminal.tsx, client/src/main.tsx)
 - [L12-L89] `export default function TerminalPanel()`
@@ -448,18 +448,18 @@ Go Modules
 - [L83-L130] `func handleMutation(w http.ResponseWriter, r *http.Request, homeDir string, isRoot bool)`
 - [L132-L139] `func writeJSON(w http.ResponseWriter, statusCode int, payload any)`
 
-### `routes/api/main.go` (285 lines)
+### `routes/api/main.go` (286 lines)
 - [L23-L30] `type Dependencies struct`
-- [L32-L173] `func Register(mux *http.ServeMux, deps Dependencies)`
-- [L175-L177] `func requestSession(r *http.Request, sessions *services.SessionService) (services.Session,`
-- [L184-L188] `type loginResponse struct`
-- [L190-L193] `type postClient struct`
-- [L195-L202] `func newPostClient(baseURL string) postClient`
-- [L240-L249] `func writeLoginError(w http.ResponseWriter, err error)`
-- [L251-L261] `func setSessionCookie(w http.ResponseWriter, r *http.Request, sessions *services.SessionSe`
-- [L263-L271] `func public(next http.Handler) http.Handler`
-- [L273-L275] `func noContent(w http.ResponseWriter, r *http.Request)`
-- [L277-L284] `func writeJSON(w http.ResponseWriter, statusCode int, payload any)`
+- [L32-L174] `func Register(mux *http.ServeMux, deps Dependencies)`
+- [L176-L178] `func requestSession(r *http.Request, sessions *services.SessionService) (services.Session,`
+- [L185-L189] `type loginResponse struct`
+- [L191-L194] `type postClient struct`
+- [L196-L203] `func newPostClient(baseURL string) postClient`
+- [L241-L250] `func writeLoginError(w http.ResponseWriter, err error)`
+- [L252-L262] `func setSessionCookie(w http.ResponseWriter, r *http.Request, sessions *services.SessionSe`
+- [L264-L272] `func public(next http.Handler) http.Handler`
+- [L274-L276] `func noContent(w http.ResponseWriter, r *http.Request)`
+- [L278-L285] `func writeJSON(w http.ResponseWriter, statusCode int, payload any)`
 
 ### `routes/api/tasking/main.go` (214 lines)
 - [L10-L48] `func Handler(sessions *services.SessionService, cronSvc *services.CronTaskService) http.Ha`
@@ -922,20 +922,25 @@ Go Modules
 ### `services/settings_validation.go` (59 lines)
 - [L14-L58] `func ValidSetting(key, value string) bool`
 
-### `services/system.go` (202 lines)
-- [L14-L19] `type SystemStatus struct`
-- [L21-L25] `type CPUStatus struct`
-- [L27-L31] `type MemoryStatus struct`
-- [L33-L37] `type StorageStatus struct`
-- [L39-L42] `type NetworkStatus struct`
-- [L44] `type SystemService struct{}`
-- [L46] `func NewSystemService() *SystemService { return &SystemService{} }`
-- [L69-L87] `func cpuStatus() (CPUStatus, error)`
-- [L89-L115] `func cpuTimes() (idle, total uint64, err error)`
-- [L117-L132] `func cpuModel() string`
-- [L134-L157] `func memoryStatus() (MemoryStatus, error)`
-- [L159-L172] `func storageStatus(path string) (StorageStatus, error)`
-- [L174-L201] `func networkStatus() (NetworkStatus, error)`
+### `services/system.go` (275 lines)
+- [L15-L20] `type SystemStatus struct`
+- [L22-L26] `type CPUStatus struct`
+- [L28-L32] `type MemoryStatus struct`
+- [L34-L39] `type StorageStatus struct`
+- [L41-L44] `type NetworkStatus struct`
+- [L46-L49] `type userStorageCacheEntry struct`
+- [L51-L54] `type SystemService struct`
+- [L56-L60] `func NewSystemService() *SystemService`
+- [L142-L160] `func cpuStatus() (CPUStatus, error)`
+- [L162-L188] `func cpuTimes() (idle, total uint64, err error)`
+- [L190-L205] `func cpuModel() string`
+- [L207-L230] `func memoryStatus() (MemoryStatus, error)`
+- [L232-L245] `func storageStatus(path string) (StorageStatus, error)`
+- [L247-L274] `func networkStatus() (NetworkStatus, error)`
+
+### `services/system_test.go` (41 lines)
+- [L9-L25] `func TestSystemServiceStatusForUserHidesTotalVPSStorage(t *testing.T)`
+- [L27-L40] `func TestUserStorageStatusCachesResult(t *testing.T)`
 
 ### `services/update.go` (237 lines)
 - [L19-L24] `type UpdateResult struct`
