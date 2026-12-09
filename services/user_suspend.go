@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
 	"os/exec"
 	"os/user"
 	"strings"
@@ -231,7 +232,8 @@ func (s *UserSuspendService) Unsuspend(username string, cronSvc *CronTaskService
 		return errors.New("cannot unsuspend root user")
 	}
 
-	if _, err := user.Lookup(username); err != nil {
+	u, err := user.Lookup(username)
+	if err != nil {
 		return errors.New("user not found")
 	}
 
@@ -249,10 +251,20 @@ func (s *UserSuspendService) Unsuspend(username string, cronSvc *CronTaskService
 		}
 	}
 
-	// 3. Re-enable linger for rootless Podman and start stopped containers.
+	// 3. Re-enable linger, restart systemd user manager, and start all stopped rootless Podman containers.
 	_, _ = runSuspendCmd(10*time.Second, "loginctl", "enable-linger", username)
+	if u.Uid != "" {
+		_, _ = runSuspendCmd(10*time.Second, "systemctl", "start", "user@"+u.Uid+".service")
+		runtimeDir := "/run/user/" + u.Uid
+		for i := 0; i < 15; i++ {
+			if _, statErr := os.Stat(runtimeDir); statErr == nil {
+				break
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+	}
 	containerSvc := NewContainerService()
-	_, _ = containerSvc.runForOwnerWithTimeout(30*time.Second, "podman", username, "start", "-a")
+	_, _ = containerSvc.runForOwnerWithTimeout(60*time.Second, "podman", username, "start", "--all")
 
 	// 4. Restore Caddy hosts and reload Caddy.
 	_ = UnsuspendUserCaddyfile(username)

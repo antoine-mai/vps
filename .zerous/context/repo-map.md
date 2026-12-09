@@ -1,28 +1,28 @@
 # Live Workspace Repository Map
-Updated: 2026-12-09T08:14:06.684Z | Indexed Files: 147
+Updated: 2026-12-09T09:04:08.829Z | Indexed Files: 147
 Go Modules
 
 ## Recent Realtime Workspace Changes
-- [CREATED] `services/system_test.go` (30m ago) — created (41 lines: TestSystemServiceStatusForUserHidesTotalVPSStorage, TestUserStorageStatusCachesResult)
-- [MODIFIED] `client/src/_components/system-dashboard.tsx` (30m ago) — +9 lines
-- [MODIFIED] `routes/api/main.go` (30m ago) — +1 lines
-- [MODIFIED] `services/system.go` (30m ago) — +userStorageCacheEntry, +73 lines
-- [DELETED] `scripts/deploy.sh` (1h ago) — deleted
-- [MODIFIED] `client/public/version.json` (1h ago) — 2 lines updated
-- [MODIFIED] `client/public/version.json` (1h ago) — 2 lines updated
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (1h ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
-- [MODIFIED] `main.go` (1h ago) — +6 lines
-- [MODIFIED] `routes/post/main.go` (1h ago) — +1 lines
-- [MODIFIED] `routes/post/user/delete/main.go` (1h ago) — +1 lines
-- [MODIFIED] `routes/post/user/list/main.go` (1h ago) — +7 lines
-- [MODIFIED] `routes/post/user/suspend/main.go` (1h ago) — +expirationRequest, +ExpirationHandler, +58 lines
-- [MODIFIED] `schema.sql` (1h ago) — +10 lines
-- [MODIFIED] `services/user_suspend.go` (1h ago) — +94 lines
-- [MODIFIED] `services/linux_users.go` (1h ago) — +1 lines
-- [MODIFIED] `services/vhosts_test.go` (1h ago) — +TestBuildSuspendedCaddyfile, +23 lines
-- [MODIFIED] `services/vhosts.go` (1h ago) — +extractCaddySiteAddresses, +buildSuspendedCaddyfile, -extractCaddyHostnames, +120 lines
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (2h ago) — +handleConfirmSuspend, +202 lines
+- [MODIFIED] `services/vhosts_test.go` (5m ago) — +3 lines
+- [MODIFIED] `services/user_suspend.go` (5m ago) — +12 lines
+- [MODIFIED] `services/vhosts.go` (5m ago) — +SuspendedUserCaddyfilePath, +reloadCaddyConfig, -nonEmptySlice, -vhostOwnerMap, +10 lines
+- [CREATED] `services/system_test.go` (1h ago) — created (41 lines: TestSystemServiceStatusForUserHidesTotalVPSStorage, TestUserStorageStatusCachesResult)
+- [MODIFIED] `client/src/_components/system-dashboard.tsx` (1h ago) — +9 lines
+- [MODIFIED] `routes/api/main.go` (1h ago) — +1 lines
+- [MODIFIED] `services/system.go` (1h ago) — +userStorageCacheEntry, +73 lines
+- [DELETED] `scripts/deploy.sh` (2h ago) — deleted
+- [MODIFIED] `client/public/version.json` (2h ago) — 2 lines updated
+- [MODIFIED] `client/public/version.json` (2h ago) — 2 lines updated
+- [MODIFIED] `client/src/routes/root/users/index.tsx` (2h ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
+- [MODIFIED] `main.go` (2h ago) — +6 lines
+- [MODIFIED] `routes/post/main.go` (2h ago) — +1 lines
+- [MODIFIED] `routes/post/user/delete/main.go` (2h ago) — +1 lines
+- [MODIFIED] `routes/post/user/list/main.go` (2h ago) — +7 lines
+- [MODIFIED] `routes/post/user/suspend/main.go` (2h ago) — +expirationRequest, +ExpirationHandler, +58 lines
 - [MODIFIED] `schema.sql` (2h ago) — +10 lines
+- [MODIFIED] `services/user_suspend.go` (2h ago) — +94 lines
+- [MODIFIED] `services/linux_users.go` (2h ago) — +1 lines
+- [MODIFIED] `services/vhosts_test.go` (2h ago) — +TestBuildSuspendedCaddyfile, +23 lines
 
 ## File & Symbol Index (with 1-based line ranges)
 
@@ -975,50 +975,50 @@ Go Modules
 - [L9-L20] `func TestUserHomeSize(t *testing.T)`
 - [L22-L30] `func TestGetUserOverview(t *testing.T)`
 
-### `services/user_suspend.go` (273 lines)
-- [L13-L17] `type SuspendedUser struct`
-- [L19-L21] `type UserSuspendService struct`
-- [L23-L42] `func NewUserSuspendService(db *sql.DB) (*UserSuspendService, error)`
-- [L268-L272] `func runSuspendCmd(timeout time.Duration, name string, args ...string) ([]byte, error)`
+### `services/user_suspend.go` (285 lines)
+- [L14-L18] `type SuspendedUser struct`
+- [L20-L22] `type UserSuspendService struct`
+- [L24-L43] `func NewUserSuspendService(db *sql.DB) (*UserSuspendService, error)`
+- [L280-L284] `func runSuspendCmd(timeout time.Duration, name string, args ...string) ([]byte, error)`
 
-### `services/vhosts.go` (1015 lines)
-- [L27-L29] `func UserCaddyfilePath(username string) string`
-- [L31-L45] `func CreateUserCaddyfile(username string) error`
-- [L47-L55] `func DeleteUserCaddyfile(username string) error`
-- [L57-L85] `func SuspendUserCaddyfile(username string) error`
-- [L87-L97] `func UnsuspendUserCaddyfile(username string) error`
-- [L99] `func extractCaddySiteAddresses(content string) []string`
-- [L163-L199] `func buildSuspendedCaddyfile(originalContent string) string`
-- [L201-L265] `func EnsureCaddyMThanUsers() error`
-- [L267-L272] `type PublicPort struct`
-- [L274-L284] `type VHost struct`
-- [L286-L294] `type VHostSummary struct`
-- [L296-L300] `type VHostStatus struct`
-- [L302-L304] `type commandRunner interface`
-- [L306] `type timedCommandRunner struct{}`
-- [L314-L316] `type VHostService struct`
-- [L318-L321] `func NewVHostService() *VHostService`
-- [L417-L424] `type CreateVHostInput struct`
-- [L428-L435] `func CleanHostname(h string) string`
-- [L437-L461] `func parseTargetPort(input CreateVHostInput) (string, error)`
-- [L463-L503] `func GenerateCaddySiteBlock(input CreateVHostInput) (string, error)`
-- [L656] `func removeCaddySiteBlock(content, hostname string) (string, bool)`
-- [L742-L759] `func serverForPort(output string, port int) (string, bool)`
-- [L763-L773] `func parseApacheVHosts(output string) []VHost`
-- [L775-L802] `func parseCaddyVHosts(output []byte, configFile string) []VHost`
-- [L804-L812] `func caddyRouteHosts(route map[string]any) []string`
-- [L814-L844] `func caddyRouteTargets(value any) ([]string, []string)`
-- [L846-L853] `func nestedMap(value map[string]any, keys ...string) map[string]any`
-- [L855] `func anyArray(value any) []any { result, _ := value.([]any); return result }`
-- [L856-L864] `func stringArray(value any) []string`
-- [L866-L873] `func listensTLS(listen []string) bool`
-- [L875-L895] `func mergeVHosts(input []VHost) []VHost`
-- [L897-L908] `func uniqueStrings(values []string) []string`
-- [L910-L917] `func containsFold(values []string, target string) bool`
-- [L919-L924] `func nonEmptySlice(value string) []string`
-- [L926] `func vhostOwnerMap() map[string]struct{ owner, file string }`
+### `services/vhosts.go` (1025 lines)
+- [L28-L30] `func UserCaddyfilePath(username string) string`
+- [L32-L34] `func SuspendedUserCaddyfilePath(username string) string`
+- [L36-L40] `func reloadCaddyConfig()`
+- [L42-L56] `func CreateUserCaddyfile(username string) error`
+- [L58-L67] `func DeleteUserCaddyfile(username string) error`
+- [L69-L114] `func SuspendUserCaddyfile(username string) error`
+- [L116-L136] `func UnsuspendUserCaddyfile(username string) error`
+- [L138] `func extractCaddySiteAddresses(content string) []string`
+- [L202-L209] `func buildSuspendedCaddyfile(originalContent string) string`
+- [L211-L275] `func EnsureCaddyMThanUsers() error`
+- [L277-L282] `type PublicPort struct`
+- [L284-L294] `type VHost struct`
+- [L296-L304] `type VHostSummary struct`
+- [L306-L310] `type VHostStatus struct`
+- [L312-L314] `type commandRunner interface`
+- [L316] `type timedCommandRunner struct{}`
+- [L324-L326] `type VHostService struct`
+- [L328-L331] `func NewVHostService() *VHostService`
+- [L427-L434] `type CreateVHostInput struct`
+- [L438-L445] `func CleanHostname(h string) string`
+- [L447-L471] `func parseTargetPort(input CreateVHostInput) (string, error)`
+- [L473-L513] `func GenerateCaddySiteBlock(input CreateVHostInput) (string, error)`
+- [L666] `func removeCaddySiteBlock(content, hostname string) (string, bool)`
+- [L752-L769] `func serverForPort(output string, port int) (string, bool)`
+- [L773-L783] `func parseApacheVHosts(output string) []VHost`
+- [L785-L812] `func parseCaddyVHosts(output []byte, configFile string) []VHost`
+- [L814-L822] `func caddyRouteHosts(route map[string]any) []string`
+- [L824-L854] `func caddyRouteTargets(value any) ([]string, []string)`
+- [L856-L863] `func nestedMap(value map[string]any, keys ...string) map[string]any`
+- [L865] `func anyArray(value any) []any { result, _ := value.([]any); return result }`
+- [L866-L874] `func stringArray(value any) []string`
+- [L876-L883] `func listensTLS(listen []string) bool`
+- [L885-L905] `func mergeVHosts(input []VHost) []VHost`
+- [L907-L918] `func uniqueStrings(values []string) []string`
+- [L920-L927] `func containsFold(values []string, target string) bool`
 
-### `services/vhosts_test.go` (173 lines)
+### `services/vhosts_test.go` (176 lines)
 - [L11-L32] `func TestParseCaddyVHosts(t *testing.T)`
 - [L34-L43] `func TestRemoveCaddySiteBlock(t *testing.T)`
 - [L45-L51] `func TestRemoveCaddySiteBlockDoesNotMatchDirective(t *testing.T)`

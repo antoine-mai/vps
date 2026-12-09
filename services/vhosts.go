@@ -19,13 +19,24 @@ var ErrVHostNotFound = errors.New("vhost not found")
 var ErrVHostUpdateFailed = errors.New("caddy configuration update failed")
 
 const (
-	CaddyUsersDir  = "/etc/caddy/mthan-users"
-	CaddyfilePath  = "/etc/caddy/Caddyfile"
-	CaddyImportDir = "import /etc/caddy/mthan-users/*"
+	CaddyUsersDir     = "/etc/caddy/mthan-users"
+	CaddySuspendedDir = "/etc/caddy/mthan-users-suspended"
+	CaddyfilePath     = "/etc/caddy/Caddyfile"
+	CaddyImportDir    = "import /etc/caddy/mthan-users/*"
 )
 
 func UserCaddyfilePath(username string) string {
 	return filepath.Join(CaddyUsersDir, username+".caddy")
+}
+
+func SuspendedUserCaddyfilePath(username string) string {
+	return filepath.Join(CaddySuspendedDir, username+".caddy")
+}
+
+func reloadCaddyConfig() {
+	if err := exec.Command("caddy", "reload", "--config", CaddyfilePath, "--adapter", "caddyfile").Run(); err != nil {
+		_ = exec.Command("systemctl", "reload", "caddy").Run()
+	}
 }
 
 func CreateUserCaddyfile(username string) error {
@@ -50,13 +61,31 @@ func DeleteUserCaddyfile(username string) error {
 		return err
 	}
 	_ = os.Remove(path + ".suspended")
-	_ = exec.Command("caddy", "reload", "--config", CaddyfilePath).Run()
+	_ = os.Remove(SuspendedUserCaddyfilePath(username))
+	reloadCaddyConfig()
 	return nil
 }
 
 func SuspendUserCaddyfile(username string) error {
 	path := UserCaddyfilePath(username)
-	suspendedPath := path + ".suspended"
+	legacySuspendedPath := path + ".suspended"
+	suspendedPath := SuspendedUserCaddyfilePath(username)
+
+	if err := os.MkdirAll(CaddySuspendedDir, 0755); err != nil {
+		return err
+	}
+
+	// Migrate any legacy backup out of /etc/caddy/mthan-users/ so `import /etc/caddy/mthan-users/*`
+	// never loads both the backup and the suspended placeholder at the same time.
+	if _, err := os.Stat(legacySuspendedPath); err == nil {
+		if _, dstErr := os.Stat(suspendedPath); os.IsNotExist(dstErr) {
+			if err := os.Rename(legacySuspendedPath, suspendedPath); err != nil {
+				return err
+			}
+		} else {
+			_ = os.Remove(legacySuspendedPath)
+		}
+	}
 
 	// Back up the original Caddyfile only if no backup exists yet,
 	// so re-suspending never overwrites the real configuration.
@@ -80,18 +109,28 @@ func SuspendUserCaddyfile(username string) error {
 			return err
 		}
 	}
-	_ = exec.Command("caddy", "reload", "--config", CaddyfilePath).Run()
+	reloadCaddyConfig()
 	return nil
 }
 
 func UnsuspendUserCaddyfile(username string) error {
 	path := UserCaddyfilePath(username)
-	suspendedPath := path + ".suspended"
+	legacySuspendedPath := path + ".suspended"
+	suspendedPath := SuspendedUserCaddyfilePath(username)
+
 	if _, err := os.Stat(suspendedPath); err == nil {
 		if err := os.Rename(suspendedPath, path); err != nil {
 			return err
 		}
-		_ = exec.Command("caddy", "reload", "--config", CaddyfilePath).Run()
+		_ = os.Remove(legacySuspendedPath)
+		reloadCaddyConfig()
+		return nil
+	}
+	if _, err := os.Stat(legacySuspendedPath); err == nil {
+		if err := os.Rename(legacySuspendedPath, path); err != nil {
+			return err
+		}
+		reloadCaddyConfig()
 	}
 	return nil
 }
@@ -165,37 +204,8 @@ func buildSuspendedCaddyfile(originalContent string) string {
 	if len(addresses) == 0 {
 		return ""
 	}
-	return fmt.Sprintf(`# Account suspended by MThan VPS
-%s {
-	header Content-Type "text/html; charset=utf-8"
-	header Retry-After "3600"
-	respond <<HTML
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Account Suspended</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:24px}
-.card{max-width:460px;width:100%%;background:#18181b;border:1px solid #27272a;border-radius:12px;padding:36px 32px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.3);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:16px}
-h1{font-size:22px;font-weight:700;margin-bottom:10px}
-p{font-size:14px;line-height:1.6;color:#a1a1aa}
-</style>
-</head>
-<body>
-<div class="card">
-<div class="badge">503 Service Unavailable</div>
-<h1>Account Suspended</h1>
-<p>This website is temporarily unavailable because the hosting account has been suspended. Please contact the server administrator for assistance.</p>
-</div>
-</body>
-</html>
-HTML 503
-}
-`, strings.Join(addresses, ", "))
+	const suspendedHTML = `<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Account Suspended</title><style>*{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;padding:24px}.card{max-width:460px;width:100%;background:#18181b;border:1px solid #27272a;border-radius:12px;padding:36px 32px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.3);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:16px}h1{font-size:22px;font-weight:700;margin-bottom:10px}p{font-size:14px;line-height:1.6;color:#a1a1aa}</style></head><body><div class='card'><div class='badge'>503 Service Unavailable</div><h1>Account Suspended</h1><p>This website is temporarily unavailable because the hosting account has been suspended. Please contact the server administrator for assistance.</p></div></body></html>`
+	return fmt.Sprintf("# Account suspended by MThan VPS\n%s {\n\theader Content-Type \"text/html; charset=utf-8\"\n\theader Retry-After \"3600\"\n\trespond %q 503\n}\n", strings.Join(addresses, ", "), suspendedHTML)
 }
 
 func EnsureCaddyMThanUsers() error {

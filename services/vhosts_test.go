@@ -163,8 +163,11 @@ http://dev.example.com {
 	if !strings.Contains(suspended, "example.com, www.example.com, http://dev.example.com {") {
 		t.Fatalf("expected all site addresses preserved, got:\n%s", suspended)
 	}
-	if !strings.Contains(suspended, "Account Suspended") || !strings.Contains(suspended, "HTML 503") {
+	if !strings.Contains(suspended, "Account Suspended") || !strings.Contains(suspended, "\" 503\n") {
 		t.Fatalf("expected 503 Account Suspended page, got:\n%s", suspended)
+	}
+	if strings.HasPrefix(SuspendedUserCaddyfilePath("alice"), CaddyUsersDir+"/") {
+		t.Fatalf("suspended backup must be outside %s, got %s", CaddyUsersDir, SuspendedUserCaddyfilePath("alice"))
 	}
 	if empty := buildSuspendedCaddyfile("# only comments\n"); empty != "" {
 		t.Fatalf("expected empty output when no hosts exist, got:\n%s", empty)
