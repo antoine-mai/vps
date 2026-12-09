@@ -1,20 +1,32 @@
 [
   {
+    "relPath": "scripts/deploy.sh",
+    "type": "deleted",
+    "timestamp": 1796799367253,
+    "summary": "deleted"
+  },
+  {
     "relPath": "client/public/version.json",
     "type": "modified",
-    "timestamp": 1796798179505,
+    "timestamp": 1796799318394,
+    "summary": "2 lines updated"
+  },
+  {
+    "relPath": "client/public/version.json",
+    "type": "modified",
+    "timestamp": 1796798179504,
     "summary": "2 lines updated"
   },
   {
     "relPath": "client/src/routes/root/users/index.tsx",
     "type": "modified",
-    "timestamp": 1796797215586,
+    "timestamp": 1796797215587,
     "summary": "+toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines"
   },
   {
     "relPath": "main.go",
     "type": "modified",
-    "timestamp": 1796797180677,
+    "timestamp": 1796797180676,
     "summary": "+6 lines"
   },
   {
