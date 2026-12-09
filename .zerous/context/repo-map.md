@@ -1,8 +1,17 @@
 # Live Workspace Repository Map
-Updated: 2026-12-09T17:52:48.745Z | Indexed Files: 147
+Updated: 2026-12-09T17:55:01.537Z | Indexed Files: 147
 Go Modules
 
 ## Recent Realtime Workspace Changes
+- [MODIFIED] `scripts/push.sh` (28s ago) — 24 lines updated
+- [MODIFIED] `client/public/version.json` (33s ago) — 2 lines updated
+- [MODIFIED] `services/vhosts_test.go` (33s ago) — +3 lines
+- [MODIFIED] `services/vhosts.go` (33s ago) — +SuspendedUserCaddyfilePath, +reloadCaddyConfig, -nonEmptySlice, -vhostOwnerMap, +10 lines
+- [MODIFIED] `services/user_suspend.go` (33s ago) — +12 lines
+- [CREATED] `services/system_test.go` (33s ago) — created (41 lines: TestSystemServiceStatusForUserHidesTotalVPSStorage, TestUserStorageStatusCachesResult)
+- [MODIFIED] `services/system.go` (33s ago) — +userStorageCacheEntry, +73 lines
+- [MODIFIED] `routes/api/main.go` (33s ago) — +1 lines
+- [MODIFIED] `client/src/_components/system-dashboard.tsx` (33s ago) — +9 lines
 - [MODIFIED] `services/vhosts_test.go` (8h ago) — +3 lines
 - [MODIFIED] `services/user_suspend.go` (8h ago) — +12 lines
 - [MODIFIED] `services/vhosts.go` (8h ago) — +SuspendedUserCaddyfilePath, +reloadCaddyConfig, -nonEmptySlice, -vhostOwnerMap, +10 lines
@@ -14,15 +23,6 @@ Go Modules
 - [MODIFIED] `client/public/version.json` (10h ago) — 2 lines updated
 - [MODIFIED] `client/public/version.json` (11h ago) — 2 lines updated
 - [MODIFIED] `client/src/routes/root/users/index.tsx` (11h ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
-- [MODIFIED] `main.go` (11h ago) — +6 lines
-- [MODIFIED] `routes/post/main.go` (11h ago) — +1 lines
-- [MODIFIED] `routes/post/user/delete/main.go` (11h ago) — +1 lines
-- [MODIFIED] `routes/post/user/list/main.go` (11h ago) — +7 lines
-- [MODIFIED] `routes/post/user/suspend/main.go` (11h ago) — +expirationRequest, +ExpirationHandler, +58 lines
-- [MODIFIED] `schema.sql` (11h ago) — +10 lines
-- [MODIFIED] `services/user_suspend.go` (11h ago) — +94 lines
-- [MODIFIED] `services/linux_users.go` (11h ago) — +1 lines
-- [MODIFIED] `services/vhosts_test.go` (11h ago) — +TestBuildSuspendedCaddyfile, +23 lines
 
 ## File & Symbol Index (with 1-based line ranges)
 
@@ -649,7 +649,7 @@ Go Modules
 
 ### `scripts/dev.sh` (68 lines)
 
-### `scripts/push.sh` (17 lines)
+### `scripts/push.sh` (24 lines)
 
 ### `services/apis.go` (203 lines)
 - [L13-L22] `type APIKey struct`

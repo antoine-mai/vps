@@ -1,5 +1,59 @@
 [
   {
+    "relPath": "scripts/push.sh",
+    "type": "modified",
+    "timestamp": 1796838873224,
+    "summary": "24 lines updated"
+  },
+  {
+    "relPath": "client/public/version.json",
+    "type": "modified",
+    "timestamp": 1796838868093,
+    "summary": "2 lines updated"
+  },
+  {
+    "relPath": "services/vhosts_test.go",
+    "type": "modified",
+    "timestamp": 1796838867776,
+    "summary": "+3 lines"
+  },
+  {
+    "relPath": "services/vhosts.go",
+    "type": "modified",
+    "timestamp": 1796838867775,
+    "summary": "+SuspendedUserCaddyfilePath, +reloadCaddyConfig, -nonEmptySlice, -vhostOwnerMap, +10 lines"
+  },
+  {
+    "relPath": "services/user_suspend.go",
+    "type": "modified",
+    "timestamp": 1796838867774,
+    "summary": "+12 lines"
+  },
+  {
+    "relPath": "services/system_test.go",
+    "type": "created",
+    "timestamp": 1796838867774,
+    "summary": "created (41 lines: TestSystemServiceStatusForUserHidesTotalVPSStorage, TestUserStorageStatusCachesResult)"
+  },
+  {
+    "relPath": "services/system.go",
+    "type": "modified",
+    "timestamp": 1796838867773,
+    "summary": "+userStorageCacheEntry, +73 lines"
+  },
+  {
+    "relPath": "routes/api/main.go",
+    "type": "modified",
+    "timestamp": 1796838867773,
+    "summary": "+1 lines"
+  },
+  {
+    "relPath": "client/src/_components/system-dashboard.tsx",
+    "type": "modified",
+    "timestamp": 1796838867772,
+    "summary": "+9 lines"
+  },
+  {
     "relPath": "services/vhosts_test.go",
     "type": "modified",
     "timestamp": 1796806717483,
@@ -154,53 +208,5 @@
     "type": "modified",
     "timestamp": 1796796544576,
     "summary": "+11 lines"
-  },
-  {
-    "relPath": "routes/post/user/suspend/main.go",
-    "type": "created",
-    "timestamp": 1796796544576,
-    "summary": "created (69 lines: request, response, Handler, writeJSON)"
-  },
-  {
-    "relPath": "services/user_suspend.go",
-    "type": "created",
-    "timestamp": 1796796525224,
-    "summary": "created (179 lines: SuspendedUser, UserSuspendService, NewUserSuspendService, runSuspendCmd)"
-  },
-  {
-    "relPath": "services/linux_users.go",
-    "type": "modified",
-    "timestamp": 1796796525221,
-    "summary": "+2 lines"
-  },
-  {
-    "relPath": "services/vhosts.go",
-    "type": "modified",
-    "timestamp": 1796796525219,
-    "summary": "+SuspendUserCaddyfile, +UnsuspendUserCaddyfile, +25 lines"
-  },
-  {
-    "relPath": "services/session.go",
-    "type": "modified",
-    "timestamp": 1796796525216,
-    "summary": "+18 lines"
-  },
-  {
-    "relPath": "client/public/version.json",
-    "type": "modified",
-    "timestamp": 1796784687452,
-    "summary": "2 lines updated"
-  },
-  {
-    "relPath": "routes/post/main.go",
-    "type": "modified",
-    "timestamp": 1796669249660,
-    "summary": "253 lines updated"
-  },
-  {
-    "relPath": "routes/post/user/delete/main.go",
-    "type": "modified",
-    "timestamp": 1796669249659,
-    "summary": "+stopUserProcesses, +runBestEffort, +hasUserProcesses, +waitForNoUserProcesses, +110 lines"
   }
 ]
