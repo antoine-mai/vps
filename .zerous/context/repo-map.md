@@ -1,28 +1,28 @@
 # Live Workspace Repository Map
-Updated: 2026-12-09T09:36:23.945Z | Indexed Files: 147
+Updated: 2026-12-09T17:52:48.745Z | Indexed Files: 147
 Go Modules
 
 ## Recent Realtime Workspace Changes
-- [MODIFIED] `services/vhosts_test.go` (37m ago) — +3 lines
-- [MODIFIED] `services/user_suspend.go` (37m ago) — +12 lines
-- [MODIFIED] `services/vhosts.go` (37m ago) — +SuspendedUserCaddyfilePath, +reloadCaddyConfig, -nonEmptySlice, -vhostOwnerMap, +10 lines
-- [CREATED] `services/system_test.go` (1h ago) — created (41 lines: TestSystemServiceStatusForUserHidesTotalVPSStorage, TestUserStorageStatusCachesResult)
-- [MODIFIED] `client/src/_components/system-dashboard.tsx` (1h ago) — +9 lines
-- [MODIFIED] `routes/api/main.go` (1h ago) — +1 lines
-- [MODIFIED] `services/system.go` (1h ago) — +userStorageCacheEntry, +73 lines
-- [DELETED] `scripts/deploy.sh` (2h ago) — deleted
-- [MODIFIED] `client/public/version.json` (2h ago) — 2 lines updated
-- [MODIFIED] `client/public/version.json` (3h ago) — 2 lines updated
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (3h ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
-- [MODIFIED] `main.go` (3h ago) — +6 lines
-- [MODIFIED] `routes/post/main.go` (3h ago) — +1 lines
-- [MODIFIED] `routes/post/user/delete/main.go` (3h ago) — +1 lines
-- [MODIFIED] `routes/post/user/list/main.go` (3h ago) — +7 lines
-- [MODIFIED] `routes/post/user/suspend/main.go` (3h ago) — +expirationRequest, +ExpirationHandler, +58 lines
-- [MODIFIED] `schema.sql` (3h ago) — +10 lines
-- [MODIFIED] `services/user_suspend.go` (3h ago) — +94 lines
-- [MODIFIED] `services/linux_users.go` (3h ago) — +1 lines
-- [MODIFIED] `services/vhosts_test.go` (3h ago) — +TestBuildSuspendedCaddyfile, +23 lines
+- [MODIFIED] `services/vhosts_test.go` (8h ago) — +3 lines
+- [MODIFIED] `services/user_suspend.go` (8h ago) — +12 lines
+- [MODIFIED] `services/vhosts.go` (8h ago) — +SuspendedUserCaddyfilePath, +reloadCaddyConfig, -nonEmptySlice, -vhostOwnerMap, +10 lines
+- [CREATED] `services/system_test.go` (10h ago) — created (41 lines: TestSystemServiceStatusForUserHidesTotalVPSStorage, TestUserStorageStatusCachesResult)
+- [MODIFIED] `client/src/_components/system-dashboard.tsx` (10h ago) — +9 lines
+- [MODIFIED] `routes/api/main.go` (10h ago) — +1 lines
+- [MODIFIED] `services/system.go` (10h ago) — +userStorageCacheEntry, +73 lines
+- [DELETED] `scripts/deploy.sh` (10h ago) — deleted
+- [MODIFIED] `client/public/version.json` (10h ago) — 2 lines updated
+- [MODIFIED] `client/public/version.json` (11h ago) — 2 lines updated
+- [MODIFIED] `client/src/routes/root/users/index.tsx` (11h ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
+- [MODIFIED] `main.go` (11h ago) — +6 lines
+- [MODIFIED] `routes/post/main.go` (11h ago) — +1 lines
+- [MODIFIED] `routes/post/user/delete/main.go` (11h ago) — +1 lines
+- [MODIFIED] `routes/post/user/list/main.go` (11h ago) — +7 lines
+- [MODIFIED] `routes/post/user/suspend/main.go` (11h ago) — +expirationRequest, +ExpirationHandler, +58 lines
+- [MODIFIED] `schema.sql` (11h ago) — +10 lines
+- [MODIFIED] `services/user_suspend.go` (11h ago) — +94 lines
+- [MODIFIED] `services/linux_users.go` (11h ago) — +1 lines
+- [MODIFIED] `services/vhosts_test.go` (11h ago) — +TestBuildSuspendedCaddyfile, +23 lines
 
 ## File & Symbol Index (with 1-based line ranges)
 
