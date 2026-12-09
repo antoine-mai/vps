@@ -1,5 +1,131 @@
 [
   {
+    "relPath": "client/src/routes/root/users/index.tsx",
+    "type": "modified",
+    "timestamp": 1796797215586,
+    "summary": "+toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines"
+  },
+  {
+    "relPath": "main.go",
+    "type": "modified",
+    "timestamp": 1796797180677,
+    "summary": "+6 lines"
+  },
+  {
+    "relPath": "routes/post/main.go",
+    "type": "modified",
+    "timestamp": 1796797180675,
+    "summary": "+1 lines"
+  },
+  {
+    "relPath": "routes/post/user/delete/main.go",
+    "type": "modified",
+    "timestamp": 1796797180674,
+    "summary": "+1 lines"
+  },
+  {
+    "relPath": "routes/post/user/list/main.go",
+    "type": "modified",
+    "timestamp": 1796797180673,
+    "summary": "+7 lines"
+  },
+  {
+    "relPath": "routes/post/user/suspend/main.go",
+    "type": "modified",
+    "timestamp": 1796797180672,
+    "summary": "+expirationRequest, +ExpirationHandler, +58 lines"
+  },
+  {
+    "relPath": "schema.sql",
+    "type": "modified",
+    "timestamp": 1796797163293,
+    "summary": "+10 lines"
+  },
+  {
+    "relPath": "services/user_suspend.go",
+    "type": "modified",
+    "timestamp": 1796797163292,
+    "summary": "+94 lines"
+  },
+  {
+    "relPath": "services/linux_users.go",
+    "type": "modified",
+    "timestamp": 1796797163291,
+    "summary": "+1 lines"
+  },
+  {
+    "relPath": "services/vhosts_test.go",
+    "type": "modified",
+    "timestamp": 1796796943206,
+    "summary": "+TestBuildSuspendedCaddyfile, +23 lines"
+  },
+  {
+    "relPath": "services/vhosts.go",
+    "type": "modified",
+    "timestamp": 1796796934831,
+    "summary": "+extractCaddySiteAddresses, +buildSuspendedCaddyfile, -extractCaddyHostnames, +120 lines"
+  },
+  {
+    "relPath": "client/src/routes/root/users/index.tsx",
+    "type": "modified",
+    "timestamp": 1796796587900,
+    "summary": "+handleConfirmSuspend, +202 lines"
+  },
+  {
+    "relPath": "schema.sql",
+    "type": "modified",
+    "timestamp": 1796796544578,
+    "summary": "+10 lines"
+  },
+  {
+    "relPath": "routes/post/main.go",
+    "type": "modified",
+    "timestamp": 1796796544577,
+    "summary": "+3 lines"
+  },
+  {
+    "relPath": "routes/post/user/delete/main.go",
+    "type": "modified",
+    "timestamp": 1796796544576,
+    "summary": "+1 lines"
+  },
+  {
+    "relPath": "routes/post/user/list/main.go",
+    "type": "modified",
+    "timestamp": 1796796544576,
+    "summary": "+11 lines"
+  },
+  {
+    "relPath": "routes/post/user/suspend/main.go",
+    "type": "created",
+    "timestamp": 1796796544576,
+    "summary": "created (69 lines: request, response, Handler, writeJSON)"
+  },
+  {
+    "relPath": "services/user_suspend.go",
+    "type": "created",
+    "timestamp": 1796796525226,
+    "summary": "created (179 lines: SuspendedUser, UserSuspendService, NewUserSuspendService, runSuspendCmd)"
+  },
+  {
+    "relPath": "services/linux_users.go",
+    "type": "modified",
+    "timestamp": 1796796525221,
+    "summary": "+2 lines"
+  },
+  {
+    "relPath": "services/vhosts.go",
+    "type": "modified",
+    "timestamp": 1796796525217,
+    "summary": "+SuspendUserCaddyfile, +UnsuspendUserCaddyfile, +25 lines"
+  },
+  {
+    "relPath": "services/session.go",
+    "type": "modified",
+    "timestamp": 1796796525215,
+    "summary": "+18 lines"
+  },
+  {
     "relPath": "client/public/version.json",
     "type": "modified",
     "timestamp": 1796784687452,

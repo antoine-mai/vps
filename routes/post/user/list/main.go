@@ -7,12 +7,30 @@ import (
 	"mthan/vps/services"
 )
 
-func Handler() http.Handler {
+func Handler(suspendSvc *services.UserSuspendService) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		users, err := services.HomeUsersWithAccess()
 		if err != nil {
 			http.Error(w, "linux users could not be loaded", http.StatusInternalServerError)
 			return
+		}
+
+		if suspendSvc != nil {
+			if suspendedMap, sErr := suspendSvc.ListSuspended(); sErr == nil {
+				for i := range users {
+					if info, ok := suspendedMap[users[i].Username]; ok {
+						users[i].Suspended = true
+						users[i].SuspendedReason = info.Reason
+					}
+				}
+			}
+			if expMap, eErr := suspendSvc.ListExpirations(); eErr == nil {
+				for i := range users {
+					if exp, ok := expMap[users[i].Username]; ok {
+						users[i].ExpiresAt = exp
+					}
+				}
+			}
 		}
 
 		writeJSON(w, http.StatusOK, map[string]any{

@@ -96,13 +96,16 @@ func ProvisionUserHome(home string, uid, gid int) error {
 }
 
 type LinuxUser struct {
-	CPanelEnabled bool   `json:"cpanelEnabled"`
-	HasPassword   bool   `json:"hasPassword"`
-	Home          string `json:"home"`
-	Name          string `json:"name"`
-	Shell         string `json:"shell"`
-	UID           int    `json:"uid"`
-	Username      string `json:"username"`
+	CPanelEnabled   bool   `json:"cpanelEnabled"`
+	ExpiresAt       string `json:"expiresAt,omitempty"`
+	HasPassword     bool   `json:"hasPassword"`
+	Home            string `json:"home"`
+	Name            string `json:"name"`
+	Shell           string `json:"shell"`
+	Suspended       bool   `json:"suspended"`
+	SuspendedReason string `json:"suspendedReason,omitempty"`
+	UID             int    `json:"uid"`
+	Username        string `json:"username"`
 }
 
 func HomeUser(username string) (LinuxUser, bool, error) {

@@ -49,8 +49,153 @@ func DeleteUserCaddyfile(username string) error {
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		return err
 	}
+	_ = os.Remove(path + ".suspended")
 	_ = exec.Command("caddy", "reload", "--config", CaddyfilePath).Run()
 	return nil
+}
+
+func SuspendUserCaddyfile(username string) error {
+	path := UserCaddyfilePath(username)
+	suspendedPath := path + ".suspended"
+
+	// Back up the original Caddyfile only if no backup exists yet,
+	// so re-suspending never overwrites the real configuration.
+	if _, err := os.Stat(suspendedPath); os.IsNotExist(err) {
+		if _, statErr := os.Stat(path); statErr == nil {
+			if err := os.Rename(path, suspendedPath); err != nil {
+				return err
+			}
+		} else {
+			return nil
+		}
+	}
+
+	original, err := os.ReadFile(suspendedPath)
+	if err != nil {
+		return err
+	}
+
+	if placeholder := buildSuspendedCaddyfile(string(original)); placeholder != "" {
+		if err := os.WriteFile(path, []byte(placeholder), 0644); err != nil {
+			return err
+		}
+	}
+	_ = exec.Command("caddy", "reload", "--config", CaddyfilePath).Run()
+	return nil
+}
+
+func UnsuspendUserCaddyfile(username string) error {
+	path := UserCaddyfilePath(username)
+	suspendedPath := path + ".suspended"
+	if _, err := os.Stat(suspendedPath); err == nil {
+		if err := os.Rename(suspendedPath, path); err != nil {
+			return err
+		}
+		_ = exec.Command("caddy", "reload", "--config", CaddyfilePath).Run()
+	}
+	return nil
+}
+
+func extractCaddySiteAddresses(content string) []string {
+	var addresses []string
+	depth, start := 0, -1
+	var quote byte
+	escaped, comment := false, false
+	for i := 0; i < len(content); i++ {
+		char := content[i]
+		if comment {
+			if char == '\n' {
+				comment = false
+			}
+			continue
+		}
+		if escaped {
+			escaped = false
+			continue
+		}
+		if quote != 0 {
+			if char == '\\' {
+				escaped = true
+			} else if char == quote {
+				quote = 0
+			}
+			continue
+		}
+		if char == '#' {
+			comment = true
+			continue
+		}
+		if char == '"' || char == '\'' {
+			quote = char
+			continue
+		}
+		switch char {
+		case '{':
+			if depth == 0 {
+				start = strings.LastIndex(content[:i], "\n") + 1
+			}
+			depth++
+		case '}':
+			if depth == 0 {
+				continue
+			}
+			depth--
+			if depth == 0 && start >= 0 {
+				brace := strings.Index(content[start:i], "{")
+				if brace >= 0 {
+					label := strings.TrimSpace(content[start : start+brace])
+					if label != "" && !strings.HasPrefix(label, "(") {
+						for _, raw := range strings.Split(label, ",") {
+							addr := strings.TrimSpace(raw)
+							if addr != "" && !strings.HasPrefix(addr, "(") {
+								addresses = append(addresses, addr)
+							}
+						}
+					}
+				}
+				start = -1
+			}
+		}
+	}
+	return uniqueStrings(addresses)
+}
+
+func buildSuspendedCaddyfile(originalContent string) string {
+	addresses := extractCaddySiteAddresses(originalContent)
+	if len(addresses) == 0 {
+		return ""
+	}
+	return fmt.Sprintf(`# Account suspended by MThan VPS
+%s {
+	header Content-Type "text/html; charset=utf-8"
+	header Retry-After "3600"
+	respond <<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account Suspended</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:24px}
+.card{max-width:460px;width:100%%;background:#18181b;border:1px solid #27272a;border-radius:12px;padding:36px 32px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.3);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:16px}
+h1{font-size:22px;font-weight:700;margin-bottom:10px}
+p{font-size:14px;line-height:1.6;color:#a1a1aa}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="badge">503 Service Unavailable</div>
+<h1>Account Suspended</h1>
+<p>This website is temporarily unavailable because the hosting account has been suspended. Please contact the server administrator for assistance.</p>
+</div>
+</body>
+</html>
+HTML 503
+}
+`, strings.Join(addresses, ", "))
 }
 
 func EnsureCaddyMThanUsers() error {

@@ -154,6 +154,8 @@ func cleanupUserDatabaseRecords(settings *services.SettingsService, username str
 	_, _ = db.Exec("DELETE FROM user_limits WHERE username = ?", username)
 	_, _ = db.Exec("DELETE FROM apis WHERE owner = ?", username)
 	_, _ = db.Exec("DELETE FROM backup_storages WHERE owner = ?", username)
+	_, _ = db.Exec("DELETE FROM suspended_users WHERE username = ?", username)
+	_, _ = db.Exec("DELETE FROM user_expirations WHERE username = ?", username)
 }
 
 func writeJSON(w http.ResponseWriter, statusCode int, payload any) {

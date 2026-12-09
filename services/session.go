@@ -101,6 +101,24 @@ func (s *SessionService) MaxAge() int {
 	return int(s.ttl.Seconds())
 }
 
+func (s *SessionService) RevokeUser(username string) {
+	if username == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	changed := false
+	for token, session := range s.sessions {
+		if session.Username == username && session.Mode == "user" {
+			delete(s.sessions, token)
+			changed = true
+		}
+	}
+	if changed {
+		_ = s.saveLocked()
+	}
+}
+
 func (s *SessionService) GetRootSession(r *http.Request) (Session, bool) {
 	if cookie, err := r.Cookie(RootSessionCookieName); err == nil {
 		if session, ok := s.Get(cookie.Value); ok && session.Mode == "root" && session.UID == 0 {

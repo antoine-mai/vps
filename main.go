@@ -80,6 +80,12 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	if startup.IsRoot {
+		if userSuspendSvc, err := services.NewUserSuspendService(settings.DB()); err == nil {
+			userSuspendSvc.StartExpirationWatcher(ctx, sessions)
+		}
+	}
+
 	errCh := make(chan error, 1)
 	go func() {
 		logger.Info("server starting", "addr", startup.Addr, "env", startup.Env, "mode", startup.Mode)

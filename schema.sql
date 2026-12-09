@@ -92,3 +92,23 @@ CREATE TABLE IF NOT EXISTS cron_tasks (
 );
 
 CREATE INDEX IF NOT EXISTS idx_cron_tasks_owner ON cron_tasks(owner);
+
+-- ---------------------------------------------------------------------
+-- Table: suspended_users
+-- Purpose: Tracks Linux users suspended by root (reversible pause of access & services)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS suspended_users (
+    username        TEXT PRIMARY KEY,                     -- Linux username (e.g. 'alice')
+    reason          TEXT NOT NULL DEFAULT '',             -- Optional suspension reason
+    suspended_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ---------------------------------------------------------------------
+-- Table: user_expirations
+-- Purpose: Scheduled auto-suspend expiration timestamps per Linux user (RFC3339 UTC)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_expirations (
+    username        TEXT PRIMARY KEY,                     -- Linux username (e.g. 'alice')
+    expires_at      TEXT NOT NULL,                        -- RFC3339 UTC timestamp
+    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -27,6 +27,7 @@ import (
 	userlogin "mthan/vps/routes/post/user/login"
 	useroverview "mthan/vps/routes/post/user/overview"
 	userpassword "mthan/vps/routes/post/user/password"
+	usersuspend "mthan/vps/routes/post/user/suspend"
 	postvhost "mthan/vps/routes/post/vhost"
 	"mthan/vps/services"
 )
@@ -53,16 +54,19 @@ func Register(mux *http.ServeMux, deps Dependencies) {
 	mux.Handle("POST /post/update/podman", postOnly(deps.Startup, deps.Sessions, update.PodmanSetupHandler(deps.Update)))
 	mux.Handle("POST /post/update", postOnly(deps.Startup, deps.Sessions, update.SelfUpdateHandler(deps.Update)))
 	mux.Handle("POST /post/ping", postOnly(deps.Startup, deps.Sessions, ping.Handler()))
-	mux.Handle("GET /post/user/list", postOnly(deps.Startup, deps.Sessions, userlist.Handler()))
+	userLimitsSvc, _ := services.NewUserLimitsService(deps.Settings.DB())
+	cronTaskSvc, _ := services.NewCronTaskService(deps.Settings.DB(), userLimitsSvc)
+	userSuspendSvc, _ := services.NewUserSuspendService(deps.Settings.DB())
+	mux.Handle("GET /post/user/list", postOnly(deps.Startup, deps.Sessions, userlist.Handler(userSuspendSvc)))
 	mux.Handle("GET /post/user/overview", postOnly(deps.Startup, deps.Sessions, useroverview.Handler()))
 	mux.Handle("POST /post/user/password", postOnly(deps.Startup, deps.Sessions, userpassword.Handler()))
+	mux.Handle("POST /post/user/suspend", postOnly(deps.Startup, deps.Sessions, usersuspend.Handler(userSuspendSvc, deps.Sessions, cronTaskSvc)))
+	mux.Handle("POST /post/user/expiration", postOnly(deps.Startup, deps.Sessions, usersuspend.ExpirationHandler(userSuspendSvc, deps.Sessions)))
 	mux.Handle("GET /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
 	mux.Handle("POST /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
 	mux.Handle("PUT /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
 	mux.Handle("PATCH /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
 	mux.Handle("DELETE /post/files", postOnly(deps.Startup, deps.Sessions, postfiles.Handler(deps.Sessions)))
-	userLimitsSvc, _ := services.NewUserLimitsService(deps.Settings.DB())
-	cronTaskSvc, _ := services.NewCronTaskService(deps.Settings.DB(), userLimitsSvc)
 	containerSvc := services.NewContainerService()
 	if userLimitsSvc != nil {
 		containerSvc.SetLimitsService(userLimitsSvc)

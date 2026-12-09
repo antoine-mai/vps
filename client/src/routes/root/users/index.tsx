@@ -25,7 +25,10 @@ import {
     Archive,
     Braces,
     CalendarClock,
+    Clock,
     Sliders,
+    PauseCircle,
+    PlayCircle,
 } from "lucide-react";
 
 import DashboardLayout from "_layouts/dashboard";
@@ -41,10 +44,13 @@ import APIsRoute from "../../apis";
 
 interface LinuxUser {
     cpanelEnabled: boolean;
+    expiresAt?: string;
     hasPassword: boolean;
     home: string;
     name: string;
     shell: string;
+    suspended?: boolean;
+    suspendedReason?: string;
     uid: number;
     username: string;
 }
@@ -95,6 +101,36 @@ function formatStorageBytes(bytes: number): string {
     const sizes = ["B", "KB", "MB", "GB", "TB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+}
+
+function toLocalDateTimeInput(iso?: string): string {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function addMonthsToNowInput(months: number): string {
+    const d = new Date();
+    d.setMonth(d.getMonth() + months);
+    return toLocalDateTimeInput(d.toISOString());
+}
+
+function formatExpirationBadge(iso?: string): { text: string; tone: "none" | "ok" | "soon" | "expired" } {
+    if (!iso) return { text: "No expiry", tone: "none" };
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return { text: "No expiry", tone: "none" };
+    const diffMs = d.getTime() - Date.now();
+    if (diffMs <= 0) {
+        return { text: "Expired", tone: "expired" };
+    }
+    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const dateStr = d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    if (diffDays <= 7) {
+        return { text: `Expires in ${diffDays}d`, tone: "soon" };
+    }
+    return { text: `Exp: ${dateStr}`, tone: "ok" };
 }
 
 export default function UsersRoute() {
@@ -150,6 +186,100 @@ export default function UsersRoute() {
     const [editMaxContainers, setEditMaxContainers] = useState(5);
     const [limitsSaving, setLimitsSaving] = useState(false);
     const [limitsError, setLimitsError] = useState("");
+
+    // Suspend / Unsuspend state
+    const [suspendModalUser, setSuspendModalUser] = useState<LinuxUser | null>(null);
+    const [suspendReason, setSuspendReason] = useState("");
+    const [suspendSaving, setSuspendSaving] = useState(false);
+    const [suspendError, setSuspendError] = useState("");
+
+    // Account Expiration state
+    const [expirationModalUser, setExpirationModalUser] = useState<LinuxUser | null>(null);
+    const [expirationInput, setExpirationInput] = useState("");
+    const [expirationSaving, setExpirationSaving] = useState(false);
+    const [expirationError, setExpirationError] = useState("");
+
+    const openExpirationModal = (user: LinuxUser) => {
+        setExpirationModalUser(user);
+        setExpirationInput(toLocalDateTimeInput(user.expiresAt));
+        setExpirationError("");
+    };
+
+    const submitExpiration = async (expiresAtISO: string) => {
+        if (!expirationModalUser) return;
+        setExpirationSaving(true);
+        setExpirationError("");
+        try {
+            const response = await fetch("/post/user/expiration", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    username: expirationModalUser.username,
+                    expiresAt: expiresAtISO,
+                }),
+            });
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(text.trim() || "Failed to update account expiration");
+            }
+            setExpirationModalUser(null);
+            await fetchUsers(true);
+        } catch (err: any) {
+            setExpirationError(err?.message || "Could not update account expiration");
+        } finally {
+            setExpirationSaving(false);
+        }
+    };
+
+    const handleSaveExpiration = async (event: FormEvent) => {
+        event.preventDefault();
+        if (!expirationInput.trim()) {
+            await submitExpiration("");
+            return;
+        }
+        const parsed = new Date(expirationInput);
+        if (Number.isNaN(parsed.getTime())) {
+            setExpirationError("Please choose a valid date and time.");
+            return;
+        }
+        await submitExpiration(parsed.toISOString());
+    };
+
+    const openSuspendModal = (user: LinuxUser) => {
+        setSuspendModalUser(user);
+        setSuspendReason(user.suspendedReason || "");
+        setSuspendError("");
+    };
+
+    const handleConfirmSuspend = async (event?: FormEvent) => {
+        if (event) event.preventDefault();
+        if (!suspendModalUser) return;
+        const nextSuspended = !suspendModalUser.suspended;
+        setSuspendSaving(true);
+        setSuspendError("");
+        try {
+            const response = await fetch("/post/user/suspend", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    username: suspendModalUser.username,
+                    suspended: nextSuspended,
+                    reason: nextSuspended ? suspendReason.trim() : "",
+                }),
+            });
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(text.trim() || `Failed to ${nextSuspended ? "suspend" : "unsuspend"} user`);
+            }
+            setSuspendModalUser(null);
+            setSuspendReason("");
+            await fetchUsers(true);
+        } catch (err: any) {
+            setSuspendError(err?.message || "Could not update suspension state");
+        } finally {
+            setSuspendSaving(false);
+        }
+    };
 
     const generateRandomPassword = () => {
         const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=";
@@ -600,8 +730,13 @@ export default function UsersRoute() {
                                         to={`/users/${encodeURIComponent(u.username)}/overview`}
                                         className="flex items-center gap-2 rounded-none px-2.5 py-1.5 text-xs text-foreground/90 transition-colors hover:bg-muted/60"
                                     >
-                                        <User className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                        <span className="truncate flex-1 min-w-0">{u.username}</span>
+                                        <User className={`h-3.5 w-3.5 shrink-0 ${u.suspended ? "text-amber-500" : "text-muted-foreground"}`} />
+                                        <span className={`truncate flex-1 min-w-0 ${u.suspended ? "text-muted-foreground line-through" : ""}`}>{u.username}</span>
+                                        {u.suspended ? (
+                                            <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                                                Suspended
+                                            </span>
+                                        ) : null}
                                     </Link>
                                     {isOpen ? (
                                         <nav className="ml-5 border-l border-border py-1 pl-2">
@@ -643,11 +778,28 @@ export default function UsersRoute() {
                                     <Button
                                         size="sm"
                                         variant="outline"
-                                        className={`h-7 cursor-default gap-1.5 px-2 text-xs ${selectedUser.cpanelEnabled ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}
+                                        className={`h-7 cursor-default gap-1.5 px-2 text-xs ${
+                                            selectedUser.suspended
+                                                ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                                                : selectedUser.cpanelEnabled
+                                                ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                                                : "text-muted-foreground"
+                                        }`}
                                         tabIndex={-1}
+                                        title={selectedUser.suspended && selectedUser.suspendedReason ? `Reason: ${selectedUser.suspendedReason}` : undefined}
                                     >
-                                        {selectedUser.cpanelEnabled ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
-                                        {selectedUser.cpanelEnabled ? "CPanel Enabled" : "CPanel Disabled"}
+                                        {selectedUser.suspended ? (
+                                            <PauseCircle className="h-3.5 w-3.5" />
+                                        ) : selectedUser.cpanelEnabled ? (
+                                            <CheckCircle2 className="h-3.5 w-3.5" />
+                                        ) : (
+                                            <XCircle className="h-3.5 w-3.5" />
+                                        )}
+                                        {selectedUser.suspended
+                                            ? "Suspended"
+                                            : selectedUser.cpanelEnabled
+                                            ? "CPanel Enabled"
+                                            : "CPanel Disabled"}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -664,6 +816,27 @@ export default function UsersRoute() {
                                         <Sliders className="h-3.5 w-3.5 text-primary" />
                                         <span>Limits: {userLimits?.maxTasks ?? 10} Tasks / {userLimits?.maxContainers ?? 5} Apps</span>
                                     </Button>
+                                    {selectedUser.uid !== 0 && (() => {
+                                        const exp = formatExpirationBadge(selectedUser.expiresAt);
+                                        return (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className={`h-7 gap-1.5 px-2 text-xs ${
+                                                    exp.tone === "expired"
+                                                        ? "border-destructive/40 text-destructive"
+                                                        : exp.tone === "soon"
+                                                        ? "border-amber-500/40 text-amber-600 dark:text-amber-400"
+                                                        : ""
+                                                }`}
+                                                onClick={() => openExpirationModal(selectedUser)}
+                                                title={selectedUser.expiresAt ? `Auto-suspend at ${new Date(selectedUser.expiresAt).toLocaleString()}` : "Set auto-suspend expiration date"}
+                                            >
+                                                <Clock className="h-3.5 w-3.5" />
+                                                <span>{exp.text}</span>
+                                            </Button>
+                                        );
+                                    })()}
                                     <Button
                                         size="sm"
                                         variant="outline"
@@ -675,12 +848,33 @@ export default function UsersRoute() {
                                         Change Password
                                     </Button>
 
-                                    {!selectedUser.cpanelEnabled ? (
+                                    {!selectedUser.cpanelEnabled && !selectedUser.suspended ? (
                                         <Button size="sm" className="h-7 gap-1.5 px-2 text-xs" onClick={() => { setActivationError(""); setActivationOpen(true); }}>
                                             <Key className="h-3.5 w-3.5" />
                                             Activate
                                         </Button>
                                     ) : null}
+                                    {selectedUser.uid !== 0 && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className={`h-7 gap-1.5 shrink-0 px-2 text-xs ${
+                                                selectedUser.suspended
+                                                    ? "border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+                                                    : "border-amber-500/30 text-amber-600 hover:bg-amber-500/10 dark:text-amber-400"
+                                            }`}
+                                            onClick={() => openSuspendModal(selectedUser)}
+                                            disabled={suspendSaving}
+                                            title={selectedUser.suspended ? "Restore user access and services" : "Suspend user access, apps, hosts, and cron tasks"}
+                                        >
+                                            {selectedUser.suspended ? (
+                                                <PlayCircle className="h-3.5 w-3.5" />
+                                            ) : (
+                                                <PauseCircle className="h-3.5 w-3.5" />
+                                            )}
+                                            {selectedUser.suspended ? "Unsuspend" : "Suspend"}
+                                        </Button>
+                                    )}
                                     {selectedUser.uid !== 0 && (
                                         <Button
                                             size="sm"
@@ -699,6 +893,26 @@ export default function UsersRoute() {
                                     )}
                                 </div>
                             </div>
+
+                            {selectedUser.suspended ? (
+                                <div className="flex items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-6 py-2.5 text-xs text-amber-700 dark:text-amber-300 shrink-0">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <PauseCircle className="h-4 w-4 shrink-0" />
+                                        <span className="truncate">
+                                            This user is suspended. Login, containers, hosts, and cron tasks are paused.
+                                            {selectedUser.suspendedReason ? ` Reason: ${selectedUser.suspendedReason}` : ""}
+                                        </span>
+                                    </div>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 shrink-0 border-amber-500/40 bg-background/60 px-2.5 text-xs hover:bg-background"
+                                        onClick={() => openSuspendModal(selectedUser)}
+                                    >
+                                        Unsuspend
+                                    </Button>
+                                </div>
+                            ) : null}
 
                             {activeSection === "files" ? (
                                 /* File Explorer filling 100% remaining space without page scrollbar */
@@ -1102,7 +1316,7 @@ export default function UsersRoute() {
                         <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />Change Password
                     </button>
 
-                    {!contextMenu.user.cpanelEnabled ? (
+                    {!contextMenu.user.cpanelEnabled && !contextMenu.user.suspended ? (
                         <>
                             <div className="my-1 border-t border-border" />
                             <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={activateFromContextMenu} role="menuitem">
@@ -1113,6 +1327,40 @@ export default function UsersRoute() {
                     {contextMenu.user.uid !== 0 ? (
                         <>
                             <div className="my-1 border-t border-border" />
+                            <button
+                                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted"
+                                onClick={() => {
+                                    const target = contextMenu.user;
+                                    setContextMenu(null);
+                                    openExpirationModal(target);
+                                }}
+                                role="menuitem"
+                            >
+                                <Clock className="h-3.5 w-3.5 text-muted-foreground" />Set Expiration
+                            </button>
+                            <button
+                                className={`flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-muted ${
+                                    contextMenu.user.suspended
+                                        ? "text-emerald-600 dark:text-emerald-400"
+                                        : "text-amber-600 dark:text-amber-400"
+                                }`}
+                                onClick={() => {
+                                    const target = contextMenu.user;
+                                    setContextMenu(null);
+                                    openSuspendModal(target);
+                                }}
+                                role="menuitem"
+                            >
+                                {contextMenu.user.suspended ? (
+                                    <>
+                                        <PlayCircle className="h-3.5 w-3.5" />Unsuspend user
+                                    </>
+                                ) : (
+                                    <>
+                                        <PauseCircle className="h-3.5 w-3.5" />Suspend user
+                                    </>
+                                )}
+                            </button>
                             <button className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs text-destructive hover:bg-destructive/10" onClick={deleteFromContextMenu} role="menuitem">
                                 <Trash2 className="h-3.5 w-3.5" />Delete user
                             </button>
@@ -1121,6 +1369,168 @@ export default function UsersRoute() {
                 </div>
             ) : null}
 
+
+            {expirationModalUser ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
+                    <form onSubmit={handleSaveExpiration} className="w-full max-w-md border border-border bg-card shadow-lg">
+                        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                            <div className="flex items-center gap-2.5">
+                                <Clock className="h-4 w-4 text-primary" />
+                                <h3 className="text-sm font-semibold">
+                                    Account Expiration: {expirationModalUser.username}
+                                </h3>
+                            </div>
+                            <button type="button" onClick={() => setExpirationModalUser(null)} disabled={expirationSaving} aria-label="Close">
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                        <div className="space-y-4 p-5">
+                            <p className="text-xs text-muted-foreground leading-relaxed">
+                                Schedule when this account should automatically be suspended. When the expiration time is reached, login, containers, hosts, and cron tasks will be paused automatically.
+                            </p>
+
+                            <div>
+                                <span className="mb-1.5 block text-xs font-medium text-foreground">Quick Duration (from now)</span>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {[
+                                        { label: "1 Month", months: 1 },
+                                        { label: "3 Months", months: 3 },
+                                        { label: "6 Months", months: 6 },
+                                        { label: "1 Year", months: 12 },
+                                    ].map((preset) => (
+                                        <Button
+                                            key={preset.label}
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-8 text-xs"
+                                            onClick={() => setExpirationInput(addMonthsToNowInput(preset.months))}
+                                        >
+                                            {preset.label}
+                                        </Button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-xs font-medium text-foreground">
+                                    Auto-Suspend Date &amp; Time
+                                </label>
+                                <input
+                                    type="datetime-local"
+                                    value={expirationInput}
+                                    onChange={(e) => setExpirationInput(e.target.value)}
+                                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                />
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    Leave empty or click Remove Expiration for unlimited duration.
+                                </p>
+                            </div>
+
+                            {expirationError ? (
+                                <div className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+                                    {expirationError}
+                                </div>
+                            ) : null}
+                        </div>
+                        <div className="flex items-center justify-between gap-2 border-t border-border bg-muted/20 px-5 py-3">
+                            {expirationModalUser.expiresAt ? (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="text-xs text-destructive border-destructive/30 hover:bg-destructive/10"
+                                    onClick={() => void submitExpiration("")}
+                                    disabled={expirationSaving}
+                                >
+                                    Remove Expiration
+                                </Button>
+                            ) : (
+                                <span />
+                            )}
+                            <div className="flex items-center gap-2">
+                                <Button type="button" size="sm" variant="outline" onClick={() => setExpirationModalUser(null)} disabled={expirationSaving}>
+                                    Cancel
+                                </Button>
+                                <Button type="submit" size="sm" disabled={expirationSaving} className="gap-1.5">
+                                    {expirationSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                                    Save Expiration
+                                </Button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            ) : null}
+
+            {suspendModalUser ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
+                    <form onSubmit={handleConfirmSuspend} className="w-full max-w-md border border-border bg-card shadow-lg">
+                        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                            <div className="flex items-center gap-2.5">
+                                {suspendModalUser.suspended ? (
+                                    <PlayCircle className="h-4 w-4 text-emerald-500" />
+                                ) : (
+                                    <PauseCircle className="h-4 w-4 text-amber-500" />
+                                )}
+                                <h3 className="text-sm font-semibold">
+                                    {suspendModalUser.suspended ? "Unsuspend User" : "Suspend User"}
+                                </h3>
+                            </div>
+                            <button type="button" onClick={() => setSuspendModalUser(null)} disabled={suspendSaving} aria-label="Close">
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                        <div className="space-y-4 p-5">
+                            {suspendModalUser.suspended ? (
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                    Restore <span className="font-mono font-semibold text-foreground">{suspendModalUser.username}</span>? This will unlock Linux &amp; panel login, re-enable Podman linger and start stopped containers, restore Caddy hosts, and re-sync cron tasks.
+                                </p>
+                            ) : (
+                                <>
+                                    <p className="text-xs text-muted-foreground leading-relaxed">
+                                        Suspend <span className="font-mono font-semibold text-foreground">{suspendModalUser.username}</span>? This will lock login, revoke active sessions, stop running containers, pause Caddy hosts, and pause cron tasks. All user files and data will be preserved.
+                                    </p>
+                                    <div>
+                                        <label className="mb-1 block text-xs font-medium text-foreground">
+                                            Reason (optional)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={suspendReason}
+                                            onChange={(e) => setSuspendReason(e.target.value)}
+                                            placeholder="e.g. Overdue payment or resource abuse"
+                                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                                        />
+                                    </div>
+                                </>
+                            )}
+                            {suspendError ? (
+                                <div className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+                                    {suspendError}
+                                </div>
+                            ) : null}
+                        </div>
+                        <div className="flex items-center justify-end gap-2 border-t border-border bg-muted/20 px-5 py-3">
+                            <Button type="button" size="sm" variant="outline" onClick={() => setSuspendModalUser(null)} disabled={suspendSaving}>
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                size="sm"
+                                disabled={suspendSaving}
+                                className={
+                                    suspendModalUser.suspended
+                                        ? "gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                                        : "gap-1.5 bg-amber-600 text-white hover:bg-amber-700"
+                                }
+                            >
+                                {suspendSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                                {suspendModalUser.suspended ? "Unsuspend User" : "Suspend User"}
+                            </Button>
+                        </div>
+                    </form>
+                </div>
+            ) : null}
 
             {deleteConfirmUser ? (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
