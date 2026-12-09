@@ -1,28 +1,28 @@
 # Live Workspace Repository Map
-Updated: 2026-12-09T06:56:07.259Z | Indexed Files: 146
+Updated: 2026-12-09T07:03:50.367Z | Indexed Files: 146
 Go Modules
 
 ## Recent Realtime Workspace Changes
-- [DELETED] `scripts/deploy.sh` (just now) — deleted
-- [MODIFIED] `client/public/version.json` (48s ago) — 2 lines updated
-- [MODIFIED] `client/public/version.json` (19m ago) — 2 lines updated
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (35m ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
-- [MODIFIED] `main.go` (36m ago) — +6 lines
-- [MODIFIED] `routes/post/main.go` (36m ago) — +1 lines
-- [MODIFIED] `routes/post/user/delete/main.go` (36m ago) — +1 lines
-- [MODIFIED] `routes/post/user/list/main.go` (36m ago) — +7 lines
-- [MODIFIED] `routes/post/user/suspend/main.go` (36m ago) — +expirationRequest, +ExpirationHandler, +58 lines
-- [MODIFIED] `schema.sql` (36m ago) — +10 lines
-- [MODIFIED] `services/user_suspend.go` (36m ago) — +94 lines
-- [MODIFIED] `services/linux_users.go` (36m ago) — +1 lines
-- [MODIFIED] `services/vhosts_test.go` (40m ago) — +TestBuildSuspendedCaddyfile, +23 lines
-- [MODIFIED] `services/vhosts.go` (40m ago) — +extractCaddySiteAddresses, +buildSuspendedCaddyfile, -extractCaddyHostnames, +120 lines
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (46m ago) — +handleConfirmSuspend, +202 lines
-- [MODIFIED] `schema.sql` (47m ago) — +10 lines
-- [MODIFIED] `routes/post/main.go` (47m ago) — +3 lines
-- [MODIFIED] `routes/post/user/delete/main.go` (47m ago) — +1 lines
-- [MODIFIED] `routes/post/user/list/main.go` (47m ago) — +11 lines
-- [CREATED] `routes/post/user/suspend/main.go` (47m ago) — created (69 lines: request, response, Handler, writeJSON)
+- [DELETED] `scripts/deploy.sh` (7m ago) — deleted
+- [MODIFIED] `client/public/version.json` (8m ago) — 2 lines updated
+- [MODIFIED] `client/public/version.json` (27m ago) — 2 lines updated
+- [MODIFIED] `client/src/routes/root/users/index.tsx` (43m ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
+- [MODIFIED] `main.go` (44m ago) — +6 lines
+- [MODIFIED] `routes/post/main.go` (44m ago) — +1 lines
+- [MODIFIED] `routes/post/user/delete/main.go` (44m ago) — +1 lines
+- [MODIFIED] `routes/post/user/list/main.go` (44m ago) — +7 lines
+- [MODIFIED] `routes/post/user/suspend/main.go` (44m ago) — +expirationRequest, +ExpirationHandler, +58 lines
+- [MODIFIED] `schema.sql` (44m ago) — +10 lines
+- [MODIFIED] `services/user_suspend.go` (44m ago) — +94 lines
+- [MODIFIED] `services/linux_users.go` (44m ago) — +1 lines
+- [MODIFIED] `services/vhosts_test.go` (48m ago) — +TestBuildSuspendedCaddyfile, +23 lines
+- [MODIFIED] `services/vhosts.go` (48m ago) — +extractCaddySiteAddresses, +buildSuspendedCaddyfile, -extractCaddyHostnames, +120 lines
+- [MODIFIED] `client/src/routes/root/users/index.tsx` (54m ago) — +handleConfirmSuspend, +202 lines
+- [MODIFIED] `schema.sql` (54m ago) — +10 lines
+- [MODIFIED] `routes/post/main.go` (54m ago) — +3 lines
+- [MODIFIED] `routes/post/user/delete/main.go` (54m ago) — +1 lines
+- [MODIFIED] `routes/post/user/list/main.go` (54m ago) — +11 lines
+- [CREATED] `routes/post/user/suspend/main.go` (54m ago) — created (69 lines: request, response, Handler, writeJSON)
 
 ## File & Symbol Index (with 1-based line ranges)
 
