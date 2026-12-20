@@ -29,6 +29,42 @@ func UserCaddyfilePath(username string) string {
 	return filepath.Join(CaddyUsersDir, username+".caddy")
 }
 
+func ListCaddyUsers() []string {
+	return listCaddyUsersInDir(CaddyUsersDir)
+}
+
+func listCaddyUsersInDir(dir string) []string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return []string{}
+	}
+	users := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if strings.HasPrefix(name, ".") || !strings.HasSuffix(name, ".caddy") {
+			continue
+		}
+		username := strings.TrimSuffix(name, ".caddy")
+		if username == "" {
+			continue
+		}
+		users = append(users, username)
+	}
+	sort.Slice(users, func(i, j int) bool {
+		if users[i] == "root" && users[j] != "root" {
+			return true
+		}
+		if users[j] == "root" && users[i] != "root" {
+			return false
+		}
+		return users[i] < users[j]
+	})
+	return users
+}
+
 func SuspendedUserCaddyfilePath(username string) string {
 	return filepath.Join(CaddySuspendedDir, username+".caddy")
 }

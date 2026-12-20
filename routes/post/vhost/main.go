@@ -36,6 +36,8 @@ func Handler(sessions *services.SessionService, vhosts *services.VHostService) h
 			} else {
 				writeJSON(w, map[string]any{"vhosts": vhosts.Summaries()})
 			}
+		case "/users":
+			writeJSON(w, map[string]any{"users": services.ListCaddyUsers()})
 
 		case "/config":
 			owner := r.URL.Query().Get("owner")

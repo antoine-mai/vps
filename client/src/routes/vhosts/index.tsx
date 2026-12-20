@@ -87,19 +87,17 @@ function VHostsStandalone() {
     const { owner: ownerParam } = useParams<{ owner?: string }>();
     const activeOwner = ownerParam || "caddyfile";
 
-    const [users, setUsers] = useState<LinuxUser[]>([]);
+    const [users, setUsers] = useState<string[]>([]);
     const [usersOpen, setUsersOpen] = useState(true);
     const [loadingUsers, setLoadingUsers] = useState(runtime.isRoot);
 
     useEffect(() => {
         if (!runtime.isRoot) return;
         setLoadingUsers(true);
-        fetch("/post/user/list", { cache: "no-store" })
+        fetch("/post/vhost/users", { cache: "no-store" })
             .then((r) => (r.ok ? r.json() : null))
             .then((data) => {
-                const list: LinuxUser[] = (data?.users ?? []).filter(
-                    (u: LinuxUser) => u.uid !== 0
-                );
+                const list: string[] = Array.isArray(data?.users) ? data.users : [];
                 setUsers(list);
             })
             .catch(() => setUsers([]))
@@ -153,18 +151,18 @@ function VHostsStandalone() {
                                     ) : users.length === 0 ? (
                                         <p className="px-2 py-1 text-xs text-muted-foreground">No users</p>
                                     ) : (
-                                        users.map((u) => (
+                                        users.map((username) => (
                                             <Link
-                                                key={u.username}
-                                                to={`/vhosts/${encodeURIComponent(u.username)}`}
+                                                key={username}
+                                                to={`/vhosts/${encodeURIComponent(username)}`}
                                                 className={`flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs transition-colors ${
-                                                    activeOwner === u.username
+                                                    activeOwner === username
                                                         ? "font-semibold text-primary bg-primary/10"
                                                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                                                 }`}
                                             >
                                                 <User className="h-3.5 w-3.5 shrink-0" />
-                                                {u.username}
+                                                {username}
                                             </Link>
                                         ))
                                     )}

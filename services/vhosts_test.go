@@ -2,6 +2,8 @@ package services
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -171,5 +173,23 @@ http://dev.example.com {
 	}
 	if empty := buildSuspendedCaddyfile("# only comments\n"); empty != "" {
 		t.Fatalf("expected empty output when no hosts exist, got:\n%s", empty)
+	}
+}
+
+func TestListCaddyUsersInDir(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"bob.caddy", "root.caddy", "alice.caddy", ".hidden.caddy", "notes.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(""), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(dir, "subdir.caddy"), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	got := listCaddyUsersInDir(dir)
+	want := []string{"root", "alice", "bob"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("listCaddyUsersInDir() = %v, want %v", got, want)
 	}
 }
