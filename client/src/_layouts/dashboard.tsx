@@ -39,6 +39,7 @@ function DashboardLayoutContent({
         if (path.startsWith("/users")) return "Users";
         if (path.startsWith("/vhosts")) return "Hosts";
         if (path.startsWith("/apps")) return "Apps";
+        if (path.startsWith("/services")) return "Services";
         if (path.startsWith("/containers")) return "Containers";
         if (path.startsWith("/tasking")) return "Tasks";
         if (path.startsWith("/files")) return "Files";

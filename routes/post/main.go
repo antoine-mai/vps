@@ -15,6 +15,7 @@ import (
 	postfiles "mthan/vps/routes/post/files"
 	postlogin "mthan/vps/routes/post/login"
 	"mthan/vps/routes/post/ping"
+	postservices "mthan/vps/routes/post/services"
 	"mthan/vps/routes/post/session"
 	settingsroute "mthan/vps/routes/post/settings"
 	posttasking "mthan/vps/routes/post/tasking"
@@ -82,6 +83,13 @@ func Register(mux *http.ServeMux, deps Dependencies) {
 	mux.Handle("GET /post/containers/templates", postOnly(deps.Startup, deps.Sessions, postcontainers.TemplatesHandler(deps.Sessions, deps.Settings)))
 	mux.Handle("PUT /post/containers/templates", postOnly(deps.Startup, deps.Sessions, postcontainers.TemplatesHandler(deps.Sessions, deps.Settings)))
 	mux.Handle("POST /post/containers/templates/reset", postOnly(deps.Startup, deps.Sessions, postcontainers.ResetTemplatesHandler(deps.Sessions, deps.Settings)))
+	dockerServiceMgr := services.NewDockerServiceManager()
+	mux.Handle("GET /post/services", postOnly(deps.Startup, deps.Sessions, postservices.Handler(deps.Sessions, dockerServiceMgr)))
+	mux.Handle("POST /post/services/create", postOnly(deps.Startup, deps.Sessions, postservices.CreateHandler(deps.Sessions, dockerServiceMgr)))
+	mux.Handle("POST /post/services/action", postOnly(deps.Startup, deps.Sessions, postservices.ActionHandler(deps.Sessions, dockerServiceMgr)))
+	mux.Handle("GET /post/services/logs", postOnly(deps.Startup, deps.Sessions, postservices.LogsHandler(deps.Sessions, dockerServiceMgr)))
+	mux.Handle("GET /post/services/dockerfile", postOnly(deps.Startup, deps.Sessions, postservices.DockerfileHandler(deps.Sessions, dockerServiceMgr)))
+	mux.Handle("PUT /post/services/dockerfile", postOnly(deps.Startup, deps.Sessions, postservices.DockerfileHandler(deps.Sessions, dockerServiceMgr)))
 	if cronTaskSvc != nil {
 		mux.Handle("GET /post/tasking", postOnly(deps.Startup, deps.Sessions, posttasking.Handler(deps.Sessions, cronTaskSvc)))
 		mux.Handle("GET /post/tasking/list", postOnly(deps.Startup, deps.Sessions, posttasking.Handler(deps.Sessions, cronTaskSvc)))

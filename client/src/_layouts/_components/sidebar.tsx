@@ -34,7 +34,7 @@ export default function Sidebar({ className = "", isTerminalOpen, onTerminalTogg
         ...(runtime.isRoot ? [{ icon: Users, label: "Users", href: "/users" }] : []),
         { icon: Globe, label: "Hosts", href: "/vhosts" },
         { icon: AppWindow, label: "Apps", href: "/apps" },
-        ...(runtime.isRoot ? [{ icon: Box, label: "Containers", href: "/containers" }] : []),
+        ...(runtime.isRoot ? [{ icon: Box, label: "Services", href: "/services" }] : []),
         { icon: CalendarClock, label: "Tasks", href: "/tasking" },
         { icon: Folder, label: "Files", href: "/files" },
         { icon: Archive, label: "Backup", href: "/backup" },
@@ -66,12 +66,12 @@ export default function Sidebar({ className = "", isTerminalOpen, onTerminalTogg
             <nav className="flex-1 flex flex-col items-center gap-4 px-2 py-6">
                 {topMenuItems.map((item) => {
                     const Icon = item.icon;
-                    const isContainers = item.href === "/containers" && (location.pathname === "/containers" || location.pathname.startsWith("/containers/"));
+                    const isServices = item.href === "/services" && (location.pathname === "/services" || location.pathname.startsWith("/services/"));
                     const isApps = item.href === "/apps" && (location.pathname === "/apps" || location.pathname.startsWith("/apps/"));
                     const isActive =
-                        isContainers ||
+                        isServices ||
                         isApps ||
-                        (item.href !== "/apps" && item.href !== "/containers" && (location.pathname === item.href || (item.href !== "/" && location.pathname.startsWith(`${item.href}/`))));
+                        (item.href !== "/apps" && item.href !== "/services" && (location.pathname === item.href || (item.href !== "/" && location.pathname.startsWith(`${item.href}/`))));
                     return (
                         <Link
                             key={item.label}

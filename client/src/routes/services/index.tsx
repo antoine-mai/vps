@@ -27,7 +27,7 @@ import DashboardLayout from "_layouts/dashboard";
 import { Button } from "_layouts/_components/ui/button";
 import { runtime } from "../../runtime";
 
-export type PodmanContainer = {
+export type DockerService = {
     id: string;
     name: string;
     image: string;
@@ -44,11 +44,14 @@ export type PodmanContainer = {
     relativePath?: string;
 };
 
-export default function PodmanContainersRoute() {
+const DEFAULT_SERVICES_DIR = "/opt/mthan-services";
+
+export default function ServicesRoute() {
     const { id: routeId } = useParams<{ id?: string }>();
     const navigate = useNavigate();
 
-    const [containers, setContainers] = useState<PodmanContainer[]>([]);
+    const [services, setServices] = useState<DockerService[]>([]);
+    const [baseDir, setBaseDir] = useState<string>(DEFAULT_SERVICES_DIR);
     const [selectedId, setSelectedId] = useState<string | null>(routeId || null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -70,37 +73,41 @@ export default function PodmanContainersRoute() {
     const [createError, setCreateError] = useState("");
 
     // Logs modal state
-    const [logsModal, setLogsModal] = useState<PodmanContainer | null>(null);
+    const [logsModal, setLogsModal] = useState<DockerService | null>(null);
     const [logsContent, setLogsContent] = useState("");
     const [logsLoading, setLogsLoading] = useState(false);
     const [logsCopied, setLogsCopied] = useState(false);
 
-    // Dockerfile modal state
-    const [dockerfileModal, setDockerfileModal] = useState<PodmanContainer | null>(null);
+    // Dockerfile / Compose file modal state
+    const [dockerfileModal, setDockerfileModal] = useState<DockerService | null>(null);
+    const [dockerfilePath, setDockerfilePath] = useState("");
     const [dockerfileContent, setDockerfileContent] = useState("");
     const [dockerfileLoading, setDockerfileLoading] = useState(false);
     const [dockerfileSaving, setDockerfileSaving] = useState(false);
     const [dockerfileError, setDockerfileError] = useState("");
 
     // Delete modal state
-    const [deleteModal, setDeleteModal] = useState<PodmanContainer | null>(null);
+    const [deleteModal, setDeleteModal] = useState<DockerService | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
-    // Fetch root Podman containers
-    const fetchContainers = useCallback(async () => {
+    // Fetch Docker services from /opt/mthan-services
+    const fetchServices = useCallback(async () => {
         setLoading(true);
         setError("");
         try {
-            const res = await fetch("/post/containers?owner=root", { cache: "no-store" });
+            const res = await fetch("/post/services", { cache: "no-store" });
             if (!res.ok) {
                 const text = await res.text();
-                throw new Error(text || "Failed to load Podman containers");
+                throw new Error(text || "Failed to load services");
             }
             const data = await res.json();
-            const loaded: PodmanContainer[] = data.containers || [];
-            setContainers(loaded);
+            const loaded: DockerService[] = data.services || data.containers || [];
+            setServices(loaded);
+            if (typeof data.baseDir === "string" && data.baseDir.trim()) {
+                setBaseDir(data.baseDir.trim());
+            }
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to load Podman containers");
+            setError(err instanceof Error ? err.message : "Failed to load services");
         } finally {
             setLoading(false);
         }
@@ -108,111 +115,107 @@ export default function PodmanContainersRoute() {
 
     useEffect(() => {
         if (runtime.isRoot) {
-            fetchContainers();
+            fetchServices();
         }
-    }, [fetchContainers]);
+    }, [fetchServices]);
 
-    // Filtered containers
-    const filteredContainers = useMemo(() => {
+    // Filtered services
+    const filteredServices = useMemo(() => {
         const term = searchTerm.trim().toLowerCase();
-        if (!term) return containers;
-        return containers.filter(
-            (c) =>
-                (c.name && c.name.toLowerCase().includes(term)) ||
-                (c.image && c.image.toLowerCase().includes(term)) ||
-                (c.id && c.id.toLowerCase().includes(term)) ||
-                (c.ports && c.ports.some((p) => p.toLowerCase().includes(term)))
+        if (!term) return services;
+        return services.filter(
+            (s) =>
+                (s.name && s.name.toLowerCase().includes(term)) ||
+                (s.image && s.image.toLowerCase().includes(term)) ||
+                (s.id && s.id.toLowerCase().includes(term)) ||
+                (s.ports && s.ports.some((p) => p.toLowerCase().includes(term)))
         );
-    }, [containers, searchTerm]);
+    }, [services, searchTerm]);
 
-    // Active selected container
-    const selectedContainer = useMemo(() => {
-        if (!containers.length) return null;
+    // Active selected service
+    const selectedService = useMemo(() => {
+        if (!services.length) return null;
         if (selectedId) {
-            const match = containers.find((c) => c.id === selectedId || c.name === selectedId);
+            const match = services.find((s) => s.name === selectedId || s.id === selectedId);
             if (match) return match;
         }
         if (routeId) {
-            const match = containers.find((c) => c.id === routeId || c.name === routeId);
+            const match = services.find((s) => s.name === routeId || s.id === routeId);
             if (match) return match;
         }
-        return containers[0] || null;
-    }, [containers, selectedId, routeId]);
+        return services[0] || null;
+    }, [services, selectedId, routeId]);
 
-    // Select container handler
-    const handleSelectContainer = (container: PodmanContainer) => {
-        const id = container.id || container.name;
-        setSelectedId(id);
-        navigate(`/containers/${encodeURIComponent(id)}`, { replace: true });
+    // Select service handler
+    const handleSelectService = (service: DockerService) => {
+        const key = service.name || service.id;
+        setSelectedId(key);
+        navigate(`/services/${encodeURIComponent(key)}`, { replace: true });
     };
 
-    // Perform container action (start, stop, restart)
-    const handleAction = async (container: PodmanContainer, action: "start" | "stop" | "restart") => {
-        const targetId = container.id || container.name;
+    // Perform service action (start, stop, restart)
+    const handleAction = async (service: DockerService, action: "start" | "stop" | "restart") => {
+        const targetId = service.name || service.id;
         setActionLoadingId(targetId);
         try {
-            const res = await fetch("/post/containers/action", {
+            const res = await fetch("/post/services/action", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     action,
-                    owner: "root",
                     id: targetId,
-                    engine: "podman",
                 }),
             });
             if (!res.ok) {
                 const text = await res.text();
-                throw new Error(text || `Failed to ${action} container`);
+                throw new Error(text || `Failed to ${action} service`);
             }
-            await fetchContainers();
+            await fetchServices();
         } catch (err) {
-            alert(err instanceof Error ? err.message : `Failed to ${action} container`);
+            alert(err instanceof Error ? err.message : `Failed to ${action} service`);
         } finally {
             setActionLoadingId(null);
         }
     };
 
-    // Delete container
-    const handleDeleteContainer = async () => {
+    // Delete service
+    const handleDeleteService = async () => {
         if (!deleteModal) return;
         setDeleteLoading(true);
-        const targetId = deleteModal.id || deleteModal.name;
+        const targetId = deleteModal.name || deleteModal.id;
         try {
-            const res = await fetch("/post/containers/action", {
+            const res = await fetch("/post/services/action", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    action: "delete",
-                    owner: "root",
+                    action: "rm",
                     id: targetId,
-                    engine: "podman",
                 }),
             });
             if (!res.ok) {
                 const text = await res.text();
-                throw new Error(text || "Failed to delete container");
+                throw new Error(text || "Failed to delete service");
             }
             setDeleteModal(null);
-            await fetchContainers();
+            await fetchServices();
             setSelectedId(null);
-            navigate("/containers", { replace: true });
+            navigate("/services", { replace: true });
         } catch (err) {
-            alert(err instanceof Error ? err.message : "Failed to delete container");
+            alert(err instanceof Error ? err.message : "Failed to delete service");
         } finally {
             setDeleteLoading(false);
         }
     };
 
     // Open Logs
-    const handleOpenLogs = async (container: PodmanContainer) => {
-        setLogsModal(container);
+    const handleOpenLogs = async (service: DockerService) => {
+        setLogsModal(service);
         setLogsLoading(true);
         setLogsContent("");
-        const targetId = container.id || container.name;
+        const targetId = service.name || service.id;
         try {
             const res = await fetch(
-                `/post/containers/logs?engine=podman&owner=root&id=${encodeURIComponent(targetId)}`,
+                `/post/services/logs?id=${encodeURIComponent(targetId)}`,
                 { cache: "no-store" }
             );
             if (!res.ok) throw new Error("Failed to load logs");
@@ -225,63 +228,72 @@ export default function PodmanContainersRoute() {
         }
     };
 
-    // Open Dockerfile
-    const handleOpenDockerfile = async (container: PodmanContainer) => {
-        setDockerfileModal(container);
+    // Open Dockerfile / Compose definition
+    const handleOpenDockerfile = async (service: DockerService) => {
+        setDockerfileModal(service);
         setDockerfileLoading(true);
         setDockerfileError("");
         setDockerfileContent("");
-        const targetId = container.id || container.name;
+        setDockerfilePath(`${service.path || `${baseDir}/${service.name}`}/Dockerfile`);
+        const targetId = service.name || service.id;
         try {
             const res = await fetch(
-                `/post/containers/dockerfile?engine=podman&owner=root&id=${encodeURIComponent(targetId)}`,
+                `/post/services/dockerfile?id=${encodeURIComponent(targetId)}`,
                 { cache: "no-store" }
             );
-            if (!res.ok) throw new Error("Failed to load Dockerfile");
+            if (res.status === 404) {
+                setDockerfileContent("");
+                return;
+            }
+            if (!res.ok) throw new Error("Failed to load service config file");
             const data = await res.json();
             setDockerfileContent(data.content || "");
+            if (data.path) {
+                setDockerfilePath(data.path);
+            }
         } catch (err) {
-            setDockerfileError(err instanceof Error ? err.message : "Failed to load Dockerfile");
+            setDockerfileError(err instanceof Error ? err.message : "Failed to load service config file");
         } finally {
             setDockerfileLoading(false);
         }
     };
 
-    // Save Dockerfile
+    // Save Dockerfile / Compose definition
     const handleSaveDockerfile = async () => {
         if (!dockerfileModal) return;
         setDockerfileSaving(true);
         setDockerfileError("");
-        const targetId = dockerfileModal.id || dockerfileModal.name;
+        const targetId = dockerfileModal.name || dockerfileModal.id;
         try {
             const res = await fetch(
-                `/post/containers/dockerfile?engine=podman&owner=root&id=${encodeURIComponent(targetId)}`,
+                `/post/services/dockerfile?id=${encodeURIComponent(targetId)}`,
                 {
-                    method: "POST",
+                    method: "PUT",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ content: dockerfileContent }),
                 }
             );
             if (!res.ok) {
                 const text = await res.text();
-                throw new Error(text || "Failed to save Dockerfile");
+                throw new Error(text || "Failed to save file");
             }
             setDockerfileModal(null);
+            await fetchServices();
         } catch (err) {
-            setDockerfileError(err instanceof Error ? err.message : "Failed to save Dockerfile");
+            setDockerfileError(err instanceof Error ? err.message : "Failed to save file");
         } finally {
             setDockerfileSaving(false);
         }
     };
 
-    // Create Container
-    const handleCreateContainer = async (e: React.FormEvent) => {
+    // Create Docker Service
+    const handleCreateService = async (e: React.FormEvent) => {
         e.preventDefault();
         const trimmedName = createName.trim().toLowerCase();
         const trimmedImage = createImage.trim();
 
         if (!trimmedName) {
-            setCreateError("Container name is required.");
+            setCreateError("Service name is required.");
             return;
         }
         if (!/^[a-z0-9_-]+$/.test(trimmedName)) {
@@ -289,7 +301,7 @@ export default function PodmanContainersRoute() {
             return;
         }
         if (!trimmedImage) {
-            setCreateError("Podman image is required.");
+            setCreateError("Docker image is required.");
             return;
         }
 
@@ -314,8 +326,8 @@ export default function PodmanContainersRoute() {
             const payload = {
                 name: trimmedName,
                 owner: "root",
-                type: "podman",
-                runtime: "podman",
+                type: "docker",
+                runtime: "docker",
                 image: trimmedImage,
                 command: createCommand.trim(),
                 restartPolicy: createRestartPolicy,
@@ -324,7 +336,7 @@ export default function PodmanContainersRoute() {
                 env,
             };
 
-            const res = await fetch("/post/containers/create", {
+            const res = await fetch("/post/services/create", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload),
@@ -332,7 +344,7 @@ export default function PodmanContainersRoute() {
 
             if (!res.ok) {
                 const text = await res.text();
-                throw new Error(text || "Failed to create Podman container");
+                throw new Error(text || "Failed to create Docker service");
             }
 
             setCreateModalOpen(false);
@@ -342,11 +354,11 @@ export default function PodmanContainersRoute() {
             setCreatePorts([]);
             setCreateVolumes([]);
             setCreateEnv([]);
-            await fetchContainers();
+            await fetchServices();
             setSelectedId(trimmedName);
-            navigate(`/containers/${encodeURIComponent(trimmedName)}`, { replace: true });
+            navigate(`/services/${encodeURIComponent(trimmedName)}`, { replace: true });
         } catch (err) {
-            setCreateError(err instanceof Error ? err.message : "Failed to create Podman container");
+            setCreateError(err instanceof Error ? err.message : "Failed to create Docker service");
         } finally {
             setCreateLoading(false);
         }
@@ -354,12 +366,12 @@ export default function PodmanContainersRoute() {
 
     if (!runtime.isRoot) {
         return (
-            <DashboardLayout title="Containers" fullWidth>
+            <DashboardLayout title="Services" fullWidth>
                 <div className="flex flex-col items-center justify-center p-12 text-center">
                     <AlertCircle className="h-12 w-12 text-destructive mb-3" />
                     <h2 className="text-lg font-semibold text-foreground">Access Restricted</h2>
                     <p className="text-xs text-muted-foreground mt-1 max-w-md">
-                        Podman system containers are restricted to the root administrator.
+                        System Docker services under {baseDir} are restricted to the root administrator.
                     </p>
                 </div>
             </DashboardLayout>
@@ -367,13 +379,16 @@ export default function PodmanContainersRoute() {
     }
 
     const isRunning =
-        selectedContainer &&
-        (selectedContainer.state === "running" || selectedContainer.status?.toLowerCase().startsWith("up"));
-    const selectedTargetId = selectedContainer ? selectedContainer.id || selectedContainer.name : "";
+        selectedService &&
+        (selectedService.state === "running" || selectedService.status?.toLowerCase().startsWith("up"));
+    const selectedTargetId = selectedService ? selectedService.name || selectedService.id : "";
     const isBusy = actionLoadingId === selectedTargetId;
+    const selectedServiceDir = selectedService
+        ? selectedService.path || `${baseDir}/${selectedService.name}`
+        : "";
 
     return (
-        <DashboardLayout title="Containers" fullWidth>
+        <DashboardLayout title="Services" fullWidth>
             <div className="grid h-full grid-cols-1 overflow-hidden md:grid-cols-[200px_1fr]">
                 {/* Left Subsidebar */}
                 <aside className="flex h-full flex-col overflow-hidden border-r border-border bg-card/60 select-none">
@@ -381,13 +396,13 @@ export default function PodmanContainersRoute() {
                     <div className="flex h-10 items-center justify-between border-b border-border bg-muted/20 px-3">
                         <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                             <Box className="h-3.5 w-3.5" />
-                            Containers
+                            Services
                         </span>
                         <div className="flex items-center gap-1">
                             <button
-                                onClick={fetchContainers}
+                                onClick={fetchServices}
                                 className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                title="Refresh containers"
+                                title="Refresh services"
                                 disabled={loading}
                             >
                                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -398,7 +413,7 @@ export default function PodmanContainersRoute() {
                                     setCreateModalOpen(true);
                                 }}
                                 className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                title="Create Podman container"
+                                title="Create Docker service"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                             </button>
@@ -419,27 +434,27 @@ export default function PodmanContainersRoute() {
                         </div>
                     </div>
 
-                    {/* Containers List */}
+                    {/* Services List */}
                     <div className="flex-1 space-y-0.5 overflow-y-auto p-1.5">
-                        {loading && containers.length === 0 ? (
+                        {loading && services.length === 0 ? (
                             <div className="flex items-center justify-center py-10 text-muted-foreground">
                                 <Loader2 className="h-4 w-4 animate-spin" />
                             </div>
-                        ) : filteredContainers.length === 0 ? (
+                        ) : filteredServices.length === 0 ? (
                             <div className="p-4 text-center text-xs text-muted-foreground">
-                                {searchTerm ? "No matching containers" : "No containers"}
+                                {searchTerm ? "No matching services" : "No services"}
                             </div>
                         ) : (
-                            filteredContainers.map((c) => {
-                                const targetId = c.id || c.name;
-                                const isCurrent = (selectedContainer?.id || selectedContainer?.name) === targetId;
-                                const running = c.state === "running" || c.status?.toLowerCase().startsWith("up");
+                            filteredServices.map((s) => {
+                                const targetId = s.name || s.id;
+                                const isCurrent = (selectedService?.name || selectedService?.id) === targetId;
+                                const running = s.state === "running" || s.status?.toLowerCase().startsWith("up");
 
                                 return (
                                     <button
                                         key={targetId}
                                         type="button"
-                                        onClick={() => handleSelectContainer(c)}
+                                        onClick={() => handleSelectService(s)}
                                         className={`flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-xs transition-colors ${
                                             isCurrent
                                                 ? "bg-primary/10 font-semibold text-primary"
@@ -452,9 +467,9 @@ export default function PodmanContainersRoute() {
                                             }`}
                                         />
                                         <div className="min-w-0 flex-1 truncate">
-                                            <div className="truncate font-medium">{c.name || targetId}</div>
+                                            <div className="truncate font-medium">{s.name || targetId}</div>
                                             <div className="truncate text-[10px] text-muted-foreground">
-                                                {c.image || "custom"}
+                                                {s.image || "docker"}
                                             </div>
                                         </div>
                                     </button>
@@ -466,7 +481,7 @@ export default function PodmanContainersRoute() {
 
                 {/* Right Details Area */}
                 <main className="flex h-full flex-col overflow-y-auto bg-background">
-                    {selectedContainer ? (
+                    {selectedService ? (
                         <div className="flex-1 space-y-5 p-6">
                             {/* Error Banner */}
                             {error && (
@@ -485,7 +500,7 @@ export default function PodmanContainersRoute() {
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <h2 className="text-lg font-bold tracking-tight text-foreground">
-                                                {selectedContainer.name}
+                                                {selectedService.name}
                                             </h2>
                                             <span
                                                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
@@ -499,19 +514,19 @@ export default function PodmanContainersRoute() {
                                                 ) : (
                                                     <Square className="h-3 w-3" />
                                                 )}
-                                                {selectedContainer.status || (isRunning ? "Running" : "Stopped")}
+                                                {selectedService.status || (isRunning ? "Running" : "Stopped")}
                                             </span>
                                             <span className="rounded border border-border bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-                                                Podman (Root)
+                                                Docker ({selectedService.runtime || "docker"})
                                             </span>
                                         </div>
                                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                             <span>
-                                                Image: <code className="font-mono text-foreground">{selectedContainer.image || "custom"}</code>
+                                                Image: <code className="font-mono text-foreground">{selectedService.image || "docker"}</code>
                                             </span>
-                                            {selectedContainer.id && (
+                                            {selectedService.id && selectedService.id !== selectedService.name && (
                                                 <span>
-                                                    ID: <code className="font-mono text-foreground">{selectedContainer.id.slice(0, 12)}</code>
+                                                    ID: <code className="font-mono text-foreground">{selectedService.id.slice(0, 12)}</code>
                                                 </span>
                                             )}
                                         </div>
@@ -526,7 +541,7 @@ export default function PodmanContainersRoute() {
                                             variant="outline"
                                             className="gap-1.5 border-amber-500/20 text-xs text-amber-500 hover:bg-amber-500/10 hover:text-amber-600"
                                             disabled={isBusy}
-                                            onClick={() => handleAction(selectedContainer, "stop")}
+                                            onClick={() => handleAction(selectedService, "stop")}
                                         >
                                             {isBusy ? (
                                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -540,7 +555,7 @@ export default function PodmanContainersRoute() {
                                             size="sm"
                                             className="gap-1.5 bg-emerald-600 text-xs text-white hover:bg-emerald-700"
                                             disabled={isBusy}
-                                            onClick={() => handleAction(selectedContainer, "start")}
+                                            onClick={() => handleAction(selectedService, "start")}
                                         >
                                             {isBusy ? (
                                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -556,8 +571,8 @@ export default function PodmanContainersRoute() {
                                         variant="outline"
                                         className="gap-1.5 text-xs"
                                         disabled={isBusy}
-                                        onClick={() => handleAction(selectedContainer, "restart")}
-                                        title="Restart container"
+                                        onClick={() => handleAction(selectedService, "restart")}
+                                        title="Restart service"
                                     >
                                         <RotateCw className="h-3.5 w-3.5" />
                                         Restart
@@ -567,8 +582,8 @@ export default function PodmanContainersRoute() {
                                         size="sm"
                                         variant="outline"
                                         className="gap-1.5 text-xs"
-                                        onClick={() => handleOpenLogs(selectedContainer)}
-                                        title="View container logs"
+                                        onClick={() => handleOpenLogs(selectedService)}
+                                        title="View service logs"
                                     >
                                         <FileText className="h-3.5 w-3.5" />
                                         Logs
@@ -578,11 +593,11 @@ export default function PodmanContainersRoute() {
                                         size="sm"
                                         variant="outline"
                                         className="gap-1.5 text-xs"
-                                        onClick={() => handleOpenDockerfile(selectedContainer)}
-                                        title="Edit Dockerfile"
+                                        onClick={() => handleOpenDockerfile(selectedService)}
+                                        title={selectedService.runtime === "compose" ? "Edit Compose file" : "Edit Dockerfile"}
                                     >
                                         <FileCode2 className="h-3.5 w-3.5" />
-                                        Dockerfile
+                                        {selectedService.runtime === "compose" ? "Compose" : "Dockerfile"}
                                     </Button>
 
                                     <Button
@@ -590,8 +605,8 @@ export default function PodmanContainersRoute() {
                                         variant="outline"
                                         className="gap-1.5 border-destructive/20 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                                         disabled={isBusy}
-                                        onClick={() => setDeleteModal(selectedContainer)}
-                                        title="Delete container"
+                                        onClick={() => setDeleteModal(selectedService)}
+                                        title="Delete service"
                                     >
                                         <Trash2 className="h-3.5 w-3.5" />
                                         Delete
@@ -611,31 +626,31 @@ export default function PodmanContainersRoute() {
                                     </div>
                                     <div className="space-y-2.5 text-xs">
                                         <div className="flex items-start justify-between gap-4">
-                                            <span className="text-muted-foreground">Container Name</span>
-                                            <span className="font-mono font-medium text-foreground">{selectedContainer.name}</span>
+                                            <span className="text-muted-foreground">Service Name</span>
+                                            <span className="font-mono font-medium text-foreground">{selectedService.name}</span>
                                         </div>
                                         <div className="flex items-start justify-between gap-4">
-                                            <span className="text-muted-foreground">Full ID</span>
+                                            <span className="text-muted-foreground">Container ID</span>
                                             <span className="break-all text-right font-mono text-[11px] text-foreground">
-                                                {selectedContainer.id || "—"}
+                                                {selectedService.id && selectedService.id !== selectedService.name ? selectedService.id : "—"}
                                             </span>
                                         </div>
                                         <div className="flex items-start justify-between gap-4">
                                             <span className="text-muted-foreground">Image</span>
-                                            <span className="font-mono text-foreground">{selectedContainer.image || "custom"}</span>
+                                            <span className="font-mono text-foreground">{selectedService.image || "docker"}</span>
                                         </div>
                                         <div className="flex items-start justify-between gap-4">
                                             <span className="text-muted-foreground">Command</span>
                                             <span className="break-all font-mono text-[11px] text-foreground">
-                                                {selectedContainer.command || "default"}
+                                                {selectedService.command || "default"}
                                             </span>
                                         </div>
-                                        {selectedContainer.createdAt && (
+                                        {selectedService.createdAt && (
                                             <div className="flex items-start justify-between gap-4">
                                                 <span className="text-muted-foreground">Created</span>
                                                 <span className="flex items-center gap-1 font-mono text-[11px] text-foreground">
                                                     <Clock className="h-3 w-3 text-muted-foreground" />
-                                                    {selectedContainer.createdAt}
+                                                    {selectedService.createdAt}
                                                 </span>
                                             </div>
                                         )}
@@ -651,11 +666,11 @@ export default function PodmanContainersRoute() {
                                         </h3>
                                     </div>
                                     <div>
-                                        {selectedContainer.ports && selectedContainer.ports.length > 0 ? (
+                                        {selectedService.ports && selectedService.ports.length > 0 ? (
                                             <div className="space-y-2">
                                                 <p className="text-xs text-muted-foreground">Port Bindings (Host : Container):</p>
                                                 <div className="flex flex-wrap gap-1.5">
-                                                    {selectedContainer.ports.map((p, idx) => (
+                                                    {selectedService.ports.map((p, idx) => (
                                                         <span
                                                             key={idx}
                                                             className="rounded-md border border-border bg-muted/80 px-2.5 py-1 font-mono text-xs font-medium text-foreground"
@@ -667,7 +682,7 @@ export default function PodmanContainersRoute() {
                                             </div>
                                         ) : (
                                             <p className="text-xs text-muted-foreground">
-                                                No public port mappings configured for this container.
+                                                No public port mappings configured for this service.
                                             </p>
                                         )}
                                     </div>
@@ -683,15 +698,17 @@ export default function PodmanContainersRoute() {
                                     </div>
                                     <div className="grid gap-3 sm:grid-cols-2 text-xs">
                                         <div className="rounded border border-border/80 bg-muted/30 p-3">
-                                            <span className="text-[11px] font-medium text-muted-foreground">Working Directory</span>
+                                            <span className="text-[11px] font-medium text-muted-foreground">Service Directory</span>
                                             <code className="mt-1 block font-mono text-xs text-primary break-all">
-                                                {selectedContainer.path || `/root/htdocs/${selectedContainer.name}`}
+                                                {selectedServiceDir}
                                             </code>
                                         </div>
                                         <div className="rounded border border-border/80 bg-muted/30 p-3">
-                                            <span className="text-[11px] font-medium text-muted-foreground">Dockerfile Location</span>
+                                            <span className="text-[11px] font-medium text-muted-foreground">Definition File</span>
                                             <code className="mt-1 block font-mono text-xs text-primary break-all">
-                                                {`/root/htdocs/${selectedContainer.name}/Dockerfile`}
+                                                {selectedService.runtime === "compose"
+                                                    ? `${selectedServiceDir}/docker-compose.yml`
+                                                    : `${selectedServiceDir}/Dockerfile`}
                                             </code>
                                         </div>
                                     </div>
@@ -699,12 +716,12 @@ export default function PodmanContainersRoute() {
                             </div>
                         </div>
                     ) : (
-                        /* Empty state when no container is available */
+                        /* Empty state when no service is available */
                         <div className="flex flex-1 flex-col items-center justify-center p-12 text-center">
                             <Box className="mb-3 h-12 w-12 text-muted-foreground/40" />
-                            <h3 className="text-base font-semibold text-foreground">No Podman containers found</h3>
+                            <h3 className="text-base font-semibold text-foreground">No Docker services found</h3>
                             <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                                Deploy system Podman containers to run background services under /root/htdocs.
+                                Place service folders under <code className="font-mono text-foreground">{baseDir}</code> or create a new Docker service.
                             </p>
                             <Button
                                 size="sm"
@@ -715,14 +732,14 @@ export default function PodmanContainersRoute() {
                                 }}
                             >
                                 <Plus className="h-3.5 w-3.5" />
-                                Create Container
+                                Create Service
                             </Button>
                         </div>
                     )}
                 </main>
             </div>
 
-            {/* Create Container Modal */}
+            {/* Create Service Modal */}
             {createModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
                     <div className="relative w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
@@ -730,8 +747,8 @@ export default function PodmanContainersRoute() {
                             <div className="flex items-center gap-2">
                                 <Box className="h-5 w-5 text-primary" />
                                 <div>
-                                    <h3 className="text-sm font-semibold text-foreground">Create Podman Container</h3>
-                                    <p className="text-[11px] text-muted-foreground">Runs as root via Podman engine</p>
+                                    <h3 className="text-sm font-semibold text-foreground">Create Docker Service</h3>
+                                    <p className="text-[11px] text-muted-foreground">Runs via Docker under {baseDir}</p>
                                 </div>
                             </div>
                             <Button
@@ -750,24 +767,24 @@ export default function PodmanContainersRoute() {
                             </div>
                         )}
 
-                        <form onSubmit={handleCreateContainer} className="space-y-4">
+                        <form onSubmit={handleCreateService} className="space-y-4">
                             <div className="space-y-1">
-                                <label className="text-xs font-semibold text-foreground">Container Name *</label>
+                                <label className="text-xs font-semibold text-foreground">Service Name *</label>
                                 <input
                                     type="text"
                                     value={createName}
                                     onChange={(e) => setCreateName(e.target.value)}
-                                    placeholder="e.g. system-redis or my-api"
+                                    placeholder="e.g. redis or my-service"
                                     required
                                     className="h-8 w-full rounded border border-input bg-background px-3 font-mono text-xs outline-none focus:border-primary"
                                 />
                                 <p className="text-[11px] text-muted-foreground">
-                                    Scaffolds to <code className="font-mono">/root/htdocs/{createName.trim() || "<name>"}</code>
+                                    Scaffolds to <code className="font-mono">{baseDir}/{createName.trim() || "<name>"}</code>
                                 </p>
                             </div>
 
                             <div className="space-y-1">
-                                <label className="text-xs font-semibold text-foreground">Podman Image *</label>
+                                <label className="text-xs font-semibold text-foreground">Docker Image *</label>
                                 <input
                                     type="text"
                                     value={createImage}
@@ -785,7 +802,7 @@ export default function PodmanContainersRoute() {
                                     onChange={(e) => setCreateRestartPolicy(e.target.value)}
                                     className="h-8 w-full rounded border border-input bg-background px-2.5 text-xs outline-none focus:border-primary"
                                 >
-                                    <option value="unless-stopped">Unless Stopped (default)</option>
+                                    <option value="unless-stopped">Unless Stopped</option>
                                     <option value="always">Always (Recommended)</option>
                                     <option value="on-failure">On Failure</option>
                                     <option value="no">No</option>
@@ -875,7 +892,7 @@ export default function PodmanContainersRoute() {
                                                 next[idx] = { ...next[idx], host: e.target.value };
                                                 setCreateVolumes(next);
                                             }}
-                                            placeholder="Host Path (/root/data/...)"
+                                            placeholder={`Host Path (${baseDir}/...)`}
                                             className="h-8 flex-1 rounded border border-input bg-background px-2.5 font-mono text-xs outline-none focus:border-primary"
                                         />
                                         <span className="text-muted-foreground">:</span>
@@ -965,7 +982,7 @@ export default function PodmanContainersRoute() {
                                 </Button>
                                 <Button type="submit" size="sm" disabled={createLoading} className="gap-2">
                                     {createLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                    Create Container
+                                    Create Service
                                 </Button>
                             </div>
                         </form>
@@ -984,7 +1001,7 @@ export default function PodmanContainersRoute() {
                                     <h3 className="text-sm font-semibold text-foreground">
                                         Logs: {logsModal.name || logsModal.id}
                                     </h3>
-                                    <p className="text-[11px] text-muted-foreground">Engine: Podman</p>
+                                    <p className="text-[11px] text-muted-foreground">Engine: Docker</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1063,7 +1080,7 @@ export default function PodmanContainersRoute() {
                 </div>
             )}
 
-            {/* Dockerfile Modal */}
+            {/* Dockerfile / Compose Modal */}
             {dockerfileModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
                     <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col space-y-4 rounded-xl border border-border bg-card p-6 shadow-2xl">
@@ -1072,10 +1089,12 @@ export default function PodmanContainersRoute() {
                                 <FileCode2 className="h-5 w-5 text-primary" />
                                 <div>
                                     <h3 className="text-sm font-semibold text-foreground">
-                                        Dockerfile: {dockerfileModal.name}
+                                        {dockerfilePath.endsWith(".yml") || dockerfilePath.endsWith(".yaml")
+                                            ? `Compose: ${dockerfileModal.name}`
+                                            : `Dockerfile: ${dockerfileModal.name}`}
                                     </h3>
-                                    <p className="text-[11px] text-muted-foreground">
-                                        /root/htdocs/{dockerfileModal.name}/Dockerfile
+                                    <p className="text-[11px] font-mono text-muted-foreground">
+                                        {dockerfilePath}
                                     </p>
                                 </div>
                             </div>
@@ -1099,13 +1118,13 @@ export default function PodmanContainersRoute() {
                             {dockerfileLoading ? (
                                 <div className="flex items-center justify-center py-10 text-muted-foreground">
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    Loading Dockerfile...
+                                    Loading file...
                                 </div>
                             ) : (
                                 <textarea
                                     value={dockerfileContent}
                                     onChange={(e) => setDockerfileContent(e.target.value)}
-                                    placeholder="# Dockerfile contents..."
+                                    placeholder="# Dockerfile or Compose contents..."
                                     rows={14}
                                     className="w-full flex-1 resize-none rounded border border-border bg-zinc-950 p-3 font-mono text-xs text-zinc-100 outline-none focus:border-primary"
                                 />
@@ -1128,7 +1147,7 @@ export default function PodmanContainersRoute() {
                                 className="gap-2"
                             >
                                 {dockerfileSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                Save Dockerfile
+                                Save File
                             </Button>
                         </div>
                     </div>
@@ -1141,15 +1160,17 @@ export default function PodmanContainersRoute() {
                     <div className="relative w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6 shadow-2xl">
                         <div className="flex items-center gap-2.5 text-destructive">
                             <AlertCircle className="h-5 w-5" />
-                            <h3 className="text-sm font-semibold">Delete Container</h3>
+                            <h3 className="text-sm font-semibold">Delete Service</h3>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Are you sure you want to delete container{" "}
+                            Are you sure you want to delete service{" "}
                             <span className="font-mono font-semibold text-foreground">
                                 {deleteModal.name || deleteModal.id}
                             </span>
-                            ? This will stop and remove the Podman container and delete its directory{" "}
-                            <span className="font-mono text-foreground">/root/htdocs/{deleteModal.name}</span>.
+                            ? This will stop and remove the Docker container and delete its directory{" "}
+                            <span className="font-mono text-foreground">
+                                {deleteModal.path || `${baseDir}/${deleteModal.name}`}
+                            </span>.
                         </p>
                         <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
                             <Button
@@ -1163,12 +1184,12 @@ export default function PodmanContainersRoute() {
                             <Button
                                 variant="destructive"
                                 size="sm"
-                                onClick={handleDeleteContainer}
+                                onClick={handleDeleteService}
                                 disabled={deleteLoading}
                                 className="gap-2"
                             >
                                 {deleteLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                Delete Container
+                                Delete Service
                             </Button>
                         </div>
                     </div>
