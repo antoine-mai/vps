@@ -1,0 +1,39 @@
+{
+  "service": "vps.mthan.net",
+  "version": "20261222095158",
+  "buildId": "20261222-095158",
+  "buildTime": "2026-12-22T09:51:58Z",
+  "folderId": "17av4jZwBAA7ZihFbOaCRsH0WxqAZv15u",
+  "files": {
+    "install.sh": {
+      "name": "install.sh",
+      "driveFileId": "1heB6y4MLCuW5x0w7vgnUaw4Ru9F7j1ra",
+      "size": 23151,
+      "sha256": "5cf96138b6d3903e082288e9dac1ef29bd7eddfb5069a7e8d07469f75d6a61ab"
+    },
+    "mthan-vps": {
+      "name": "mthan-vps",
+      "driveFileId": "1kesPjChLgiGbMxvzbrGsItCaU9r-6U0k",
+      "size": 21212960,
+      "sha256": "3141829bdf392e807fc19fd7fb31f1e7450a81a8b2e1425459e682a15710ad27"
+    },
+    "mthanctl": {
+      "name": "mthanctl",
+      "driveFileId": "1xL-54n5OgE4HA1GoiDiwKYCasGH-Af-z",
+      "size": 3102306,
+      "sha256": "e0349810cd2bc318aa45763d5335c54ba957739271cf2320dd1058cc768d0b68"
+    },
+    "version.json": {
+      "name": "version.json",
+      "driveFileId": "1dVWFY-bA-8aTTOoXhbn6MJXDdQiaJHBX",
+      "size": 64,
+      "sha256": "cc614856dcabb12a091a88439aa104171a8163c90ed4aa668bcb0d6d8dc7aea1"
+    },
+    "checksums.sha256": {
+      "name": "checksums.sha256",
+      "driveFileId": "1asqgveAt1LgyL9vNyyYM05iurBcyHBOs",
+      "size": 307,
+      "sha256": "a3471940c9c7f145d9aff3e6877d290469ca43c64d0041c761362ba9be684524"
+    }
+  }
+}

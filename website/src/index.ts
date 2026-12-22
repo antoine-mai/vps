@@ -4,6 +4,8 @@ export interface Env {
   GDRIVE_CLIENT_SECRET: string;
   GDRIVE_REFRESH_TOKEN: string;
   GDRIVE_FOLDER_ID: string;
+  GDRIVE_SERVICE_BRIDGES_FOLDER_ID?: string;
+  GDRIVE_SERVICE_DATABASES_FOLDER_ID?: string;
 }
 
 interface ManifestFile {
@@ -30,16 +32,48 @@ interface DriveFileMeta {
   modifiedTime?: string;
 }
 
-let cachedToken: { accessToken: string; expiresAt: number } | null = null;
-let cachedManifest: { data: LatestManifest; expiresAt: number } | null = null;
+interface ServiceTarget {
+  id: string;
+  folderId: string;
+  allowedFiles: Set<string>;
+  attachmentFiles: Set<string>;
+}
 
-const ALLOWED_DIST_FILES = new Set([
+let cachedToken: { accessToken: string; expiresAt: number } | null = null;
+const cachedManifests = new Map<string, { data: LatestManifest; expiresAt: number }>();
+
+const VPS_ALLOWED_FILES = new Set([
   'mthan-vps',
   'mthanctl',
   'version.json',
   'checksums.sha256',
   'install.sh',
 ]);
+
+const VPS_ATTACHMENT_FILES = new Set(['mthan-vps', 'mthanctl']);
+
+function resolveServiceTarget(env: Env, serviceName: string): ServiceTarget | null {
+  switch (serviceName) {
+    case 'bridges':
+      if (!env.GDRIVE_SERVICE_BRIDGES_FOLDER_ID) return null;
+      return {
+        id: 'bridges',
+        folderId: env.GDRIVE_SERVICE_BRIDGES_FOLDER_ID,
+        allowedFiles: new Set(['mthan-bridge', 'version.json', 'checksums.sha256', 'install.sh']),
+        attachmentFiles: new Set(['mthan-bridge']),
+      };
+    case 'databases':
+      if (!env.GDRIVE_SERVICE_DATABASES_FOLDER_ID) return null;
+      return {
+        id: 'databases',
+        folderId: env.GDRIVE_SERVICE_DATABASES_FOLDER_ID,
+        allowedFiles: new Set(['mthan-dbs', 'version.json', 'checksums.sha256', 'install.sh']),
+        attachmentFiles: new Set(['mthan-dbs']),
+      };
+    default:
+      return null;
+  }
+}
 
 function escapeDriveQuery(str: string): string {
   return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -53,12 +87,11 @@ function guessContentType(filename: string): string {
   return 'application/octet-stream';
 }
 
-function hasDriveConfig(env: Env): boolean {
+function hasDriveAuth(env: Env): boolean {
   return Boolean(
     env.GDRIVE_CLIENT_ID &&
       env.GDRIVE_CLIENT_SECRET &&
-      env.GDRIVE_REFRESH_TOKEN &&
-      env.GDRIVE_FOLDER_ID
+      env.GDRIVE_REFRESH_TOKEN
   );
 }
 
@@ -122,14 +155,15 @@ async function driveFindChild(
   return data.files && data.files.length > 0 ? data.files[0] : null;
 }
 
-async function fetchLatestManifest(env: Env, bypassCache = false): Promise<LatestManifest | null> {
+async function fetchLatestManifest(env: Env, folderId: string, bypassCache = false): Promise<LatestManifest | null> {
   const now = Date.now();
-  if (!bypassCache && cachedManifest && cachedManifest.expiresAt > now) {
-    return cachedManifest.data;
+  const cached = cachedManifests.get(folderId);
+  if (!bypassCache && cached && cached.expiresAt > now) {
+    return cached.data;
   }
 
   const accessToken = await getDriveAccessToken(env);
-  const latestFile = await driveFindChild(accessToken, env.GDRIVE_FOLDER_ID, 'latest.json');
+  const latestFile = await driveFindChild(accessToken, folderId, 'latest.json');
   if (!latestFile) return null;
 
   const res = await fetch(
@@ -141,10 +175,10 @@ async function fetchLatestManifest(env: Env, bypassCache = false): Promise<Lates
   }
 
   const manifest = (await res.json()) as LatestManifest;
-  cachedManifest = {
+  cachedManifests.set(folderId, {
     data: manifest,
-    expiresAt: now + 30_000, // 30s isolate cache
-  };
+    expiresAt: now + 30_000,
+  });
   return manifest;
 }
 
@@ -153,7 +187,8 @@ async function streamDriveFile(
   fileId: string,
   filename: string,
   request: Request,
-  cacheControl: string
+  cacheControl: string,
+  attachmentFiles: Set<string>
 ): Promise<Response> {
   const accessToken = await getDriveAccessToken(env);
   const upstreamHeaders = new Headers({
@@ -186,7 +221,7 @@ async function streamDriveFile(
   const contentRange = upstream.headers.get('Content-Range');
   if (contentRange) headers.set('Content-Range', contentRange);
 
-  if (filename === 'mthan-vps' || filename === 'mthanctl') {
+  if (attachmentFiles.has(filename)) {
     headers.set('Content-Disposition', `attachment; filename="${filename}"`);
   }
 
@@ -212,6 +247,143 @@ function jsonResponse(data: unknown, status = 200, cacheControl = 'public, max-a
   });
 }
 
+async function handleReleaseRequest(
+  request: Request,
+  env: Env,
+  origin: string,
+  basePrefix: string,
+  subpath: string,
+  folderId: string,
+  serviceLabel: string,
+  allowedFiles: Set<string>,
+  attachmentFiles: Set<string>
+): Promise<Response | null> {
+  if (!hasDriveAuth(env) || !folderId) {
+    return jsonResponse({ error: 'Google Drive storage is not configured' }, 503, 'no-store');
+  }
+
+  // Latest metadata
+  if (subpath === '/api/latest' || subpath === '/latest.json') {
+    try {
+      const manifest = await fetchLatestManifest(env, folderId);
+      if (!manifest) {
+        return jsonResponse({ error: 'No release published yet' }, 404, 'no-store');
+      }
+      const files = Object.values(manifest.files || {}).map((f) => ({
+        name: f.name,
+        size: f.size,
+        sha256: f.sha256,
+        url: f.name === 'install.sh' ? `${origin}${basePrefix}/install.sh` : `${origin}${basePrefix}/dist/${f.name}`,
+      }));
+      return jsonResponse({
+        service: manifest.service || serviceLabel,
+        version: manifest.version,
+        buildId: manifest.buildId,
+        buildTime: manifest.buildTime,
+        installCommand: `curl -fsSL ${origin}${basePrefix}/install.sh | sudo bash`,
+        reinstallCommand: `curl -fsSL ${origin}${basePrefix}/install.sh | sudo bash -s -- --reinstall`,
+        files,
+      });
+    } catch (err) {
+      return jsonResponse(
+        { error: err instanceof Error ? err.message : 'Failed to load latest release' },
+        502,
+        'no-store'
+      );
+    }
+  }
+
+  // Version check endpoint
+  if (subpath === '/dist/version.json' || subpath === '/version.json') {
+    try {
+      const manifest = await fetchLatestManifest(env, folderId);
+      if (!manifest) {
+        return jsonResponse({ error: 'No release published yet' }, 404, 'no-store');
+      }
+      return jsonResponse(
+        { version: manifest.version, buildTime: manifest.buildTime },
+        200,
+        'no-cache, max-age=0'
+      );
+    } catch (err) {
+      return jsonResponse(
+        { error: err instanceof Error ? err.message : 'Failed to fetch version' },
+        502,
+        'no-store'
+      );
+    }
+  }
+
+  // Installer script
+  if (subpath === '/install.sh') {
+    try {
+      const manifest = await fetchLatestManifest(env, folderId);
+      const file = manifest?.files?.['install.sh'];
+      if (!file?.driveFileId) {
+        return new Response('install.sh not found in latest release', { status: 404 });
+      }
+      return await streamDriveFile(env, file.driveFileId, 'install.sh', request, 'no-cache, max-age=0', attachmentFiles);
+    } catch (err) {
+      return new Response(err instanceof Error ? err.message : 'Failed to fetch install.sh', { status: 502 });
+    }
+  }
+
+  // Dist artifacts
+  if (subpath.startsWith('/dist/')) {
+    const filename = subpath.slice('/dist/'.length);
+    if (!allowedFiles.has(filename)) {
+      return new Response('Not Found', { status: 404 });
+    }
+    try {
+      const manifest = await fetchLatestManifest(env, folderId);
+      const file = manifest?.files?.[filename];
+      if (!file?.driveFileId) {
+        return new Response(`${filename} not found in latest release`, { status: 404 });
+      }
+      return await streamDriveFile(env, file.driveFileId, filename, request, 'public, max-age=60', attachmentFiles);
+    } catch (err) {
+      return new Response(err instanceof Error ? err.message : 'Failed to fetch artifact', { status: 502 });
+    }
+  }
+
+  // Historical build artifacts
+  const releaseMatch = subpath.match(/^\/releases\/([0-9]{8}-[0-9]{6})\/([A-Za-z0-9._-]+)$/);
+  if (releaseMatch) {
+    const [, buildId, filename] = releaseMatch;
+    if (!allowedFiles.has(filename)) {
+      return new Response('Not Found', { status: 404 });
+    }
+    try {
+      const accessToken = await getDriveAccessToken(env);
+      const buildFolder = await driveFindChild(
+        accessToken,
+        folderId,
+        buildId,
+        'application/vnd.google-apps.folder'
+      );
+      if (!buildFolder) {
+        return new Response(`Build ${buildId} not found`, { status: 404 });
+      }
+      const target = await driveFindChild(accessToken, buildFolder.id, filename);
+      if (!target) {
+        return new Response(`${filename} not found in build ${buildId}`, { status: 404 });
+      }
+      return await streamDriveFile(
+        env,
+        target.id,
+        filename,
+        request,
+        'public, max-age=31536000, immutable',
+        attachmentFiles
+      );
+    } catch (err) {
+      return new Response(err instanceof Error ? err.message : 'Failed to fetch release file', { status: 502 });
+    }
+  }
+
+  return null;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -221,141 +393,70 @@ export default {
       return new Response('Method Not Allowed', { status: 405 });
     }
 
-    // 1. Public release metadata for landing page & tooling
-    if (pathname === '/api/latest' || pathname === '/latest.json') {
-      if (!hasDriveConfig(env)) {
-        return jsonResponse({ error: 'Google Drive storage is not configured' }, 503, 'no-store');
-      }
-      try {
-        const manifest = await fetchLatestManifest(env);
-        if (!manifest) {
-          return jsonResponse({ error: 'No release published yet' }, 404, 'no-store');
-        }
-        const origin = url.origin;
-        const files = Object.values(manifest.files || {}).map((f) => ({
-          name: f.name,
-          size: f.size,
-          sha256: f.sha256,
-          url: f.name === 'install.sh' ? `${origin}/install.sh` : `${origin}/dist/${f.name}`,
+    // 1. Sub-service catalog: GET /service or /api/services
+    if (pathname === '/service' || pathname === '/service/' || pathname === '/api/services') {
+      const origin = url.origin;
+      const available = ['bridges', 'databases']
+        .map((id) => resolveServiceTarget(env, id))
+        .filter((t): t is ServiceTarget => t !== null)
+        .map((t) => ({
+          id: t.id,
+          installUrl: `${origin}/service/${t.id}/install.sh`,
+          versionUrl: `${origin}/service/${t.id}/dist/version.json`,
+          latestUrl: `${origin}/service/${t.id}/latest.json`,
         }));
-        return jsonResponse({
-          service: manifest.service || 'vps.mthan.net',
-          version: manifest.version,
-          buildId: manifest.buildId,
-          buildTime: manifest.buildTime,
-          installCommand: `curl -fsSL ${origin}/install.sh | sudo bash`,
-          reinstallCommand: `curl -fsSL ${origin}/install.sh | sudo bash -s -- --reinstall`,
-          files,
-        });
-      } catch (err) {
-        return jsonResponse(
-          { error: err instanceof Error ? err.message : 'Failed to load latest release' },
-          502,
-          'no-store'
-        );
-      }
+      return jsonResponse({ services: available });
     }
 
-    // 2. Version check endpoint used by vps.mthan.net UpdateService.CheckUpdate
-    if (pathname === '/dist/version.json' || pathname === '/version.json') {
-      if (!hasDriveConfig(env)) {
-        return jsonResponse({ error: 'Storage not configured' }, 503, 'no-store');
+    // 2. Sub-services proxy: /service/<name>/(install.sh|dist/*|version.json|latest.json|releases/*)
+    const svcMatch = pathname.match(/^\/service\/([a-z0-9-]+)(\/.*)?$/);
+    if (svcMatch) {
+      const [, svcName, rest] = svcMatch;
+      const target = resolveServiceTarget(env, svcName);
+      if (!target) {
+        return jsonResponse({ error: `Unknown service: ${svcName}` }, 404, 'no-store');
       }
-      try {
-        const manifest = await fetchLatestManifest(env);
-        if (!manifest) {
-          return jsonResponse({ error: 'No release published yet' }, 404, 'no-store');
-        }
-        return jsonResponse(
-          { version: manifest.version, buildTime: manifest.buildTime },
-          200,
-          'no-cache, max-age=0'
-        );
-      } catch (err) {
-        return jsonResponse(
-          { error: err instanceof Error ? err.message : 'Failed to fetch version' },
-          502,
-          'no-store'
-        );
-      }
+      const subpath = rest && rest !== '/' ? rest : '/latest.json';
+      const resp = await handleReleaseRequest(
+        request,
+        env,
+        url.origin,
+        `/service/${target.id}`,
+        subpath,
+        target.folderId,
+        `${target.id}.vps.mthan.net`,
+        target.allowedFiles,
+        target.attachmentFiles
+      );
+      if (resp) return resp;
+      return new Response('Not Found', { status: 404 });
     }
 
-    // 3. Installer script: GET /install.sh
-    if (pathname === '/install.sh') {
-      if (!hasDriveConfig(env)) {
-        return new Response('Storage not configured', { status: 503 });
-      }
-      try {
-        const manifest = await fetchLatestManifest(env);
-        const file = manifest?.files?.['install.sh'];
-        if (!file?.driveFileId) {
-          return new Response('install.sh not found in latest release', { status: 404 });
-        }
-        return await streamDriveFile(env, file.driveFileId, 'install.sh', request, 'no-cache, max-age=0');
-      } catch (err) {
-        return new Response(err instanceof Error ? err.message : 'Failed to fetch install.sh', { status: 502 });
-      }
+    // 3. Core vps.mthan.net endpoints (/install.sh, /dist/*, /version.json, /api/latest, /latest.json, /releases/*)
+    if (
+      pathname === '/api/latest' ||
+      pathname === '/latest.json' ||
+      pathname === '/dist/version.json' ||
+      pathname === '/version.json' ||
+      pathname === '/install.sh' ||
+      pathname.startsWith('/dist/') ||
+      pathname.startsWith('/releases/')
+    ) {
+      const resp = await handleReleaseRequest(
+        request,
+        env,
+        url.origin,
+        '',
+        pathname,
+        env.GDRIVE_FOLDER_ID,
+        'vps.mthan.net',
+        VPS_ALLOWED_FILES,
+        VPS_ATTACHMENT_FILES
+      );
+      if (resp) return resp;
     }
 
-    // 4. Latest dist artifacts: GET /dist/<filename>
-    if (pathname.startsWith('/dist/')) {
-      const filename = pathname.slice('/dist/'.length);
-      if (!ALLOWED_DIST_FILES.has(filename)) {
-        return new Response('Not Found', { status: 404 });
-      }
-      if (!hasDriveConfig(env)) {
-        return new Response('Storage not configured', { status: 503 });
-      }
-      try {
-        const manifest = await fetchLatestManifest(env);
-        const file = manifest?.files?.[filename];
-        if (!file?.driveFileId) {
-          return new Response(`${filename} not found in latest release`, { status: 404 });
-        }
-        return await streamDriveFile(env, file.driveFileId, filename, request, 'public, max-age=60');
-      } catch (err) {
-        return new Response(err instanceof Error ? err.message : 'Failed to fetch artifact', { status: 502 });
-      }
-    }
-
-    // 5. Historical build artifacts: GET /releases/<buildId>/<filename>
-    const releaseMatch = pathname.match(/^\/releases\/([0-9]{8}-[0-9]{6})\/([A-Za-z0-9._-]+)$/);
-    if (releaseMatch) {
-      const [, buildId, filename] = releaseMatch;
-      if (!ALLOWED_DIST_FILES.has(filename)) {
-        return new Response('Not Found', { status: 404 });
-      }
-      if (!hasDriveConfig(env)) {
-        return new Response('Storage not configured', { status: 503 });
-      }
-      try {
-        const accessToken = await getDriveAccessToken(env);
-        const buildFolder = await driveFindChild(
-          accessToken,
-          env.GDRIVE_FOLDER_ID,
-          buildId,
-          'application/vnd.google-apps.folder'
-        );
-        if (!buildFolder) {
-          return new Response(`Build ${buildId} not found`, { status: 404 });
-        }
-        const target = await driveFindChild(accessToken, buildFolder.id, filename);
-        if (!target) {
-          return new Response(`${filename} not found in build ${buildId}`, { status: 404 });
-        }
-        return await streamDriveFile(
-          env,
-          target.id,
-          filename,
-          request,
-          'public, max-age=31536000, immutable'
-        );
-      } catch (err) {
-        return new Response(err instanceof Error ? err.message : 'Failed to fetch release file', { status: 502 });
-      }
-    }
-
-    // 6. Static one-screen landing page
+    // 4. Static one-screen landing page
     return env.ASSETS.fetch(request);
   },
 };

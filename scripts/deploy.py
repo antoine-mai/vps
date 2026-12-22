@@ -7,10 +7,10 @@ and updates latest.json at the root of GDRIVE_FOLDER_ID.
 Uses only Python 3 standard library (no pip packages required).
 
 Usage:
-  ./scripts/publish-gdrive.py                 # Build + upload to Google Drive
-  ./scripts/publish-gdrive.py --test          # Verify Google Drive connection & target folder
-  ./scripts/publish-gdrive.py --no-build      # Upload existing public/dist + public/install.sh
-  ./scripts/publish-gdrive.py --folder-id ID  # Override target Google Drive folder ID
+  ./scripts/deploy.py                 # Build + upload to Google Drive
+  ./scripts/deploy.py --test          # Verify Google Drive connection & target folder
+  ./scripts/deploy.py --no-build      # Upload existing public/dist + public/install.sh
+  ./scripts/deploy.py --folder-id ID  # Override target Google Drive folder ID
 """
 
 import argparse
@@ -41,18 +41,30 @@ CHUNK_SIZE = 4 * 1024 * 1024  # 4 MiB chunks for resumable upload
 
 def load_env_file(path: Path) -> dict[str, str]:
     values: dict[str, str] = {}
-    if not path.is_file():
-        return values
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        k = k.strip()
-        v = v.strip()
-        if len(v) >= 2 and ((v[0] == v[-1] == '"') or (v[0] == v[-1] == "'")):
-            v = v[1:-1]
-        values[k] = v
+    if path.is_file():
+        for raw_line in path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            v = v.strip()
+            if len(v) >= 2 and ((v[0] == v[-1] == '"') or (v[0] == v[-1] == "'")):
+                v = v[1:-1]
+            values[k] = v
+
+    # Fallback: read "secrets" block from gdrive.json / grdive.json if present
+    cred_path = find_credentials_file(None)
+    if cred_path:
+        try:
+            raw = json.loads(cred_path.read_text(encoding="utf-8"))
+            secrets = raw.get("secrets")
+            if isinstance(secrets, dict):
+                for k, v in secrets.items():
+                    if k not in values and isinstance(v, str) and v.strip():
+                        values[k] = v.strip()
+        except Exception:
+            pass
     return values
 
 
@@ -391,7 +403,7 @@ def run_local_build() -> None:
     env.setdefault("GOOS", "linux")
     env.setdefault("GOARCH", "amd64")
     env.setdefault("CGO_ENABLED", "1")
-    subprocess.run([str(build_script), "--no-push"], cwd=str(ROOT_DIR), env=env, check=True)
+    subprocess.run([str(build_script)], cwd=str(ROOT_DIR), env=env, check=True)
 
 
 def main() -> None:

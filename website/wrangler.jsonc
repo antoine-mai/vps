@@ -14,6 +14,8 @@
     }
   ],
   "vars": {
-    "GDRIVE_FOLDER_ID": "1kPumXapvf4n9a1UHows97dWwru6IG7BI"
+    "GDRIVE_FOLDER_ID": "1kPumXapvf4n9a1UHows97dWwru6IG7BI",
+    "GDRIVE_SERVICE_BRIDGES_FOLDER_ID": "1SLr6yTcNxzrPfdGqHm6WyU_d3O9w1mjA",
+    "GDRIVE_SERVICE_DATABASES_FOLDER_ID": "1RH_Wgv8yi7KzWvGI2Z5mVTuNUA82EeVD"
   }
 }

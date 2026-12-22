@@ -26,6 +26,7 @@ import {
 import DashboardLayout from "_layouts/dashboard";
 import { Button } from "_layouts/_components/ui/button";
 import { runtime } from "../../runtime";
+import MThanServicesPanel from "./mthan-services-panel";
 
 export type DockerService = {
     id: string;
@@ -51,6 +52,7 @@ export default function ServicesRoute() {
     const navigate = useNavigate();
 
     const [services, setServices] = useState<DockerService[]>([]);
+    const [activeTab, setActiveTab] = useState<"mthan" | "docker">(routeId ? "docker" : "mthan");
     const [baseDir, setBaseDir] = useState<string>(DEFAULT_SERVICES_DIR);
     const [selectedId, setSelectedId] = useState<string | null>(routeId || null);
     const [loading, setLoading] = useState(true);
@@ -149,6 +151,7 @@ export default function ServicesRoute() {
     // Select service handler
     const handleSelectService = (service: DockerService) => {
         const key = service.name || service.id;
+        setActiveTab("docker");
         setSelectedId(key);
         navigate(`/services/${encodeURIComponent(key)}`, { replace: true });
     };
@@ -420,6 +423,32 @@ export default function ServicesRoute() {
                         </div>
                     </div>
 
+                    {/* Mode switcher: MThan Services vs Docker */}
+                    <div className="grid grid-cols-2 gap-1 border-b border-border p-1.5">
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab("mthan")}
+                            className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+                                activeTab === "mthan"
+                                    ? "bg-primary/10 text-primary"
+                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            }`}
+                        >
+                            MThan
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab("docker")}
+                            className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+                                activeTab === "docker"
+                                    ? "bg-primary/10 text-primary"
+                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            }`}
+                        >
+                            Docker
+                        </button>
+                    </div>
+
                     {/* Search box */}
                     <div className="border-b border-border p-2">
                         <div className="relative">
@@ -481,7 +510,9 @@ export default function ServicesRoute() {
 
                 {/* Right Details Area */}
                 <main className="flex h-full flex-col overflow-y-auto bg-background">
-                    {selectedService ? (
+                    {activeTab === "mthan" ? (
+                        <MThanServicesPanel />
+                    ) : selectedService ? (
                         <div className="flex-1 space-y-5 p-6">
                             {/* Error Banner */}
                             {error && (
