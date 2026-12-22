@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"mthan/vps/routes/api"
+	"mthan/vps/routes/connect"
 	"mthan/vps/routes/post"
 	"mthan/vps/services"
 	"mthan/vps/services/router"
@@ -38,6 +39,14 @@ func Register(mux *http.ServeMux, deps Dependencies) {
 		Update:   deps.Update,
 		System:   deps.System,
 		Settings: deps.Settings,
+	})
+
+	connect.Register(mux, connect.Dependencies{
+		Auth:     deps.Auth,
+		Startup:  deps.Startup,
+		Settings: deps.Settings,
+		System:   deps.System,
+		Update:   deps.Update,
 	})
 
 	router.Register(mux, deps.Startup, deps.Sessions, deps.Settings, deps.ClientFS)
