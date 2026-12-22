@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-const defaultBinaryURL = "https://github.com/antoine-mai/mthan-tools-vps/raw/main/public/dist/mthan-vps"
-const defaultVersionURL = "https://github.com/antoine-mai/mthan-tools-vps/raw/main/public/dist/version.json"
+const defaultBinaryURL = "https://vps.mthan.net/dist/mthan-vps"
+const defaultVersionURL = "https://vps.mthan.net/dist/version.json"
 
 var ErrUpdateRequiresRoot = errors.New("self update requires root")
 

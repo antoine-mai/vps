@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>vps.mthan.net — Linux VPS Control Plane</title>
+    <meta
+      name="description"
+      content="Single-binary Linux VPS management daemon and CLI. Install in one command."
+    />
+    <style>
+      :root {
+        --bg: #09090b;
+        --surface: #111114;
+        --surface-2: #18181c;
+        --border: #242429;
+        --border-strong: #32323a;
+        --text: #f4f4f5;
+        --text-secondary: #a1a1aa;
+        --text-muted: #71717a;
+        --accent: #10b981;
+        --accent-soft: rgba(16, 185, 129, 0.12);
+        --accent-border: rgba(16, 185, 129, 0.32);
+        --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      .page {
+        min-height: 100dvh;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 28px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 24px;
+      }
+
+      /* Header */
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.02em;
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        display: grid;
+        place-items: center;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 13px;
+      }
+
+      .nav-link {
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        transition: color 120ms ease;
+      }
+
+      .nav-link:hover,
+      .nav-link:focus-visible {
+        color: var(--text);
+        outline: none;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--text-muted);
+      }
+
+      .status-dot.live {
+        background: var(--accent);
+      }
+
+      /* Main asymmetric one-screen layout */
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 44px;
+        align-items: center;
+      }
+
+      .eyebrow {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 14px;
+      }
+
+      h1 {
+        font-size: clamp(32px, 4.2vw, 48px);
+        line-height: 1.06;
+        letter-spacing: -0.035em;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 16px;
+      }
+
+      .lead {
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--text-secondary);
+        max-width: 50ch;
+        margin-bottom: 28px;
+      }
+
+      /* Install box */
+      .install-card {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+
+      .install-tabs {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface-2);
+      }
+
+      .tab-group {
+        display: inline-flex;
+        gap: 4px;
+      }
+
+      .tab-btn {
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-secondary);
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 4px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+      }
+
+      .tab-btn:hover {
+        color: var(--text);
+      }
+
+      .tab-btn.active {
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--text);
+      }
+
+      .tab-btn:focus-visible,
+      .copy-btn:focus-visible,
+      .dl-link:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .shell-label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .cmd-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 14px 14px 16px;
+      }
+
+      .cmd-code {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--text);
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: none;
+      }
+
+      .cmd-code::-webkit-scrollbar {
+        display: none;
+      }
+
+      .cmd-prompt {
+        color: var(--text-muted);
+        user-select: none;
+        margin-right: 8px;
+      }
+
+      .copy-btn {
+        flex-shrink: 0;
+        appearance: none;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 7px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+      }
+
+      .copy-btn:hover {
+        background: #222228;
+        border-color: #3f3f49;
+      }
+
+      .copy-btn:active {
+        transform: translateY(0.5px);
+      }
+
+      .copy-btn.copied {
+        background: var(--accent-soft);
+        border-color: var(--accent-border);
+        color: var(--accent);
+      }
+
+      .specs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin-top: 16px;
+        font-size: 12px;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+      }
+
+      .specs span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .specs span::before {
+        content: "";
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--border-strong);
+      }
+
+      /* Right panel: Release & artifacts */
+      .release-panel {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .panel-title {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--text);
+      }
+
+      .panel-meta {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border-bottom: 1px solid var(--border);
+      }
+
+      .meta-cell {
+        padding: 12px 16px;
+      }
+
+      .meta-cell + .meta-cell {
+        border-left: 1px solid var(--border);
+      }
+
+      .meta-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .meta-value {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .artifact-list {
+        list-style: none;
+      }
+
+      .artifact-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 16px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+
+      .artifact-row:last-child {
+        border-bottom: none;
+      }
+
+      .artifact-name {
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .artifact-hash {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+
+      .artifact-size {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .dl-link {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 9px;
+        border-radius: 5px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 500;
+        transition: background 120ms ease, border-color 120ms ease;
+      }
+
+      .dl-link:hover {
+        background: #222228;
+        border-color: #3f3f49;
+      }
+
+      .empty-state {
+        padding: 24px 16px;
+        font-size: 13px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+      }
+
+      .panel-foot {
+        padding: 10px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--surface-2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .panel-foot a {
+        color: var(--text-secondary);
+        text-decoration: none;
+      }
+
+      .panel-foot a:hover {
+        color: var(--text);
+      }
+
+      /* Footer */
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .footer-mono {
+        font-family: var(--font-mono);
+      }
+
+      @media (max-width: 860px) {
+        .page {
+          padding: 18px;
+        }
+        main {
+          grid-template-columns: 1fr;
+          gap: 28px;
+          align-content: start;
+        }
+        .header-right .nav-link {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <a class="brand" href="/">
+          <span class="brand-mark">V</span>
+          <span>vps.mthan.net</span>
+        </a>
+        <div class="header-right">
+          <a class="nav-link" href="/install.sh">install.sh</a>
+          <a class="nav-link" href="/dist/version.json">version.json</a>
+          <a class="nav-link" href="/dist/checksums.sha256">checksums</a>
+          <span class="status-pill" id="status-pill">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text">Checking build...</span>
+          </span>
+        </div>
+      </header>
+
+      <main>
+        <section>
+          <div class="eyebrow">mthan infrastructure</div>
+          <h1>Linux VPS control plane, shipped as one binary.</h1>
+          <p class="lead">
+            Manage users, Caddy virtual hosts, rootless Podman containers, backups, and live terminal sessions from a single Go daemon with built-in self-update.
+          </p>
+
+          <div class="install-card">
+            <div class="install-tabs">
+              <div class="tab-group" role="tablist" aria-label="Install mode">
+                <button class="tab-btn active" type="button" data-mode="install" role="tab" aria-selected="true">
+                  Install
+                </button>
+                <button class="tab-btn" type="button" data-mode="reinstall" role="tab" aria-selected="false">
+                  Reinstall
+                </button>
+              </div>
+              <span class="shell-label">bash · root</span>
+            </div>
+            <div class="cmd-row">
+              <code class="cmd-code" id="install-cmd">
+                <span class="cmd-prompt">$</span><span id="cmd-text">curl -fsSL https://vps.mthan.net/install.sh | sudo bash</span>
+              </code>
+              <button class="copy-btn" type="button" id="copy-btn">Copy</button>
+            </div>
+          </div>
+
+          <div class="specs">
+            <span>Linux x86_64</span>
+            <span>systemd</span>
+            <span>mthan-vps + mthanctl</span>
+            <span>Auto-update via /dist/version.json</span>
+          </div>
+        </section>
+
+        <aside class="release-panel" aria-label="Latest release artifacts">
+          <div class="panel-head">
+            <span class="panel-title">Latest Release</span>
+            <span class="panel-meta" id="build-time">—</span>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-cell">
+              <div class="meta-label">Build ID</div>
+              <div class="meta-value" id="build-id">—</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">Update Check</div>
+              <div class="meta-value">/dist/version.json</div>
+            </div>
+          </div>
+
+          <ul class="artifact-list" id="artifact-list">
+            <li class="empty-state">Loading release manifest...</li>
+          </ul>
+
+          <div class="panel-foot">
+            <span>SHA-256 verified</span>
+            <a href="/api/latest" target="_blank" rel="noopener">JSON manifest</a>
+          </div>
+        </aside>
+      </main>
+
+      <footer>
+        <span>mthan.net</span>
+        <span class="footer-mono">vps.mthan.net · linux/amd64</span>
+      </footer>
+    </div>
+
+    <script>
+      const ORIGIN = window.location.origin;
+      const COMMANDS = {
+        install: `curl -fsSL ${ORIGIN}/install.sh | sudo bash`,
+        reinstall: `curl -fsSL ${ORIGIN}/install.sh | sudo bash -s -- --reinstall`,
+      };
+
+      let currentMode = 'install';
+      const cmdText = document.getElementById('cmd-text');
+      const copyBtn = document.getElementById('copy-btn');
+      const tabBtns = document.querySelectorAll('.tab-btn');
+
+      cmdText.textContent = COMMANDS.install;
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentMode = btn.dataset.mode;
+          tabBtns.forEach((b) => {
+            const active = b.dataset.mode === currentMode;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', String(active));
+          });
+          cmdText.textContent = COMMANDS[currentMode];
+        });
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(COMMANDS[currentMode]);
+          copyBtn.textContent = 'Copied';
+          copyBtn.classList.add('copied');
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+            copyBtn.classList.remove('copied');
+          }, 1600);
+        } catch {
+          copyBtn.textContent = 'Failed';
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+          }, 1600);
+        }
+      });
+
+      function formatSize(bytes) {
+        if (!bytes || bytes <= 0) return '—';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function formatTime(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return iso;
+        return d.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+      }
+
+      async function loadRelease() {
+        const dot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const buildIdEl = document.getElementById('build-id');
+        const buildTimeEl = document.getElementById('build-time');
+        const listEl = document.getElementById('artifact-list');
+
+        try {
+          const res = await fetch('/api/latest', { cache: 'no-store' });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || `HTTP ${res.status}`);
+          }
+
+          dot.classList.add('live');
+          statusText.textContent = `v${data.buildId || data.version}`;
+          buildIdEl.textContent = data.buildId || data.version || '—';
+          buildTimeEl.textContent = formatTime(data.buildTime);
+
+          const preferredOrder = ['mthan-vps', 'mthanctl', 'install.sh', 'checksums.sha256'];
+          const files = (data.files || [])
+            .filter((f) => preferredOrder.includes(f.name))
+            .sort((a, b) => preferredOrder.indexOf(a.name) - preferredOrder.indexOf(b.name));
+
+          if (files.length === 0) {
+            listEl.innerHTML = '<li class="empty-state">No downloadable artifacts in the latest manifest.</li>';
+            return;
+          }
+
+          listEl.innerHTML = files
+            .map(
+              (f) => `
+              <li class="artifact-row">
+                <div>
+                  <span class="artifact-name">${f.name}</span>
+                  <span class="artifact-hash">${f.sha256 ? 'sha256:' + f.sha256.slice(0, 14) : ''}</span>
+                </div>
+                <span class="artifact-size">${formatSize(f.size)}</span>
+                <a class="dl-link" href="${f.url}">Download</a>
+              </li>
+            `
+            )
+            .join('');
+        } catch (err) {
+          statusText.textContent = 'No build yet';
+          listEl.innerHTML = `<li class="empty-state">No published build found on Google Drive yet. Run <code>make publish</code> to upload the first release.</li>`;
+        }
+      }
+
+      loadRelease();
+    </script>
+  </body>
+</html>

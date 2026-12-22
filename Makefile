@@ -3,7 +3,7 @@ CTL_NAME := mthanctl
 GO_BUILD_FLAGS := -buildvcs=false
 GO_PACKAGES := . ./routes/... ./services/...
 
-.PHONY: run dev build build-app build-ctl test fmt tidy clean
+.PHONY: run dev build build-app build-ctl publish test fmt tidy clean
 
 run:
 	go run $(GO_BUILD_FLAGS) .
@@ -20,6 +20,9 @@ build-app:
 build-ctl:
 	mkdir -p public/dist
 	go build $(GO_BUILD_FLAGS) -tags ctl -o public/dist/$(CTL_NAME) .
+
+publish:
+	./scripts/publish-gdrive.py
 
 test:
 	go test $(GO_PACKAGES)
