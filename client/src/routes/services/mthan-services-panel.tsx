@@ -232,7 +232,7 @@ export default function MThanServicesPanel() {
                                                     )}
                                                 </div>
                                                 <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                                                    {svc.domain} · :{svc.defaultPort}
+                                                    /opt/mthan-services/{svc.id} · :{svc.defaultPort}
                                                 </div>
                                             </div>
                                         </div>

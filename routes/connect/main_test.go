@@ -13,7 +13,7 @@ import (
 )
 
 func TestHiddenConnectRouteFollowsDynamicRootRoute(t *testing.T) {
-	t.Setenv("MTHAN_VPS_SETTINGS_DB", filepath.Join(t.TempDir(), "db.sqlite"))
+	t.Setenv("SETTINGS_DB_PATH", filepath.Join(t.TempDir(), "db.sqlite"))
 	settings, err := services.NewSettingsService()
 	if err != nil {
 		t.Fatalf("NewSettingsService failed: %v", err)

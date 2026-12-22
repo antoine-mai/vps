@@ -1,39 +1,39 @@
 {
   "service": "vps.mthan.net",
-  "version": "20261222095158",
-  "buildId": "20261222-095158",
-  "buildTime": "2026-12-22T09:51:58Z",
-  "folderId": "17av4jZwBAA7ZihFbOaCRsH0WxqAZv15u",
+  "version": "20261222130105",
+  "buildId": "20261222-130105",
+  "buildTime": "2026-12-22T13:01:05Z",
+  "folderId": "1nxr3zEKS1kxeZhePHZFx-TD36SvexsoM",
   "files": {
     "install.sh": {
       "name": "install.sh",
-      "driveFileId": "1heB6y4MLCuW5x0w7vgnUaw4Ru9F7j1ra",
+      "driveFileId": "1kaNJ5XybMyhnPreRZjen8KgBcQWkmRA9",
       "size": 23151,
       "sha256": "5cf96138b6d3903e082288e9dac1ef29bd7eddfb5069a7e8d07469f75d6a61ab"
     },
     "mthan-vps": {
       "name": "mthan-vps",
-      "driveFileId": "1kesPjChLgiGbMxvzbrGsItCaU9r-6U0k",
-      "size": 21212960,
-      "sha256": "3141829bdf392e807fc19fd7fb31f1e7450a81a8b2e1425459e682a15710ad27"
+      "driveFileId": "1AKDZa41GY9xPZbANK5CPyEi3fQtd9HXD",
+      "size": 21233688,
+      "sha256": "5a002329584796609e23157eb62ce2d5da7204672feba336edc962917dd24538"
     },
     "mthanctl": {
       "name": "mthanctl",
-      "driveFileId": "1xL-54n5OgE4HA1GoiDiwKYCasGH-Af-z",
+      "driveFileId": "160b0k9NoNbS13Uy4se6UCMPvX2y3gvxK",
       "size": 3102306,
       "sha256": "e0349810cd2bc318aa45763d5335c54ba957739271cf2320dd1058cc768d0b68"
     },
     "version.json": {
       "name": "version.json",
-      "driveFileId": "1dVWFY-bA-8aTTOoXhbn6MJXDdQiaJHBX",
+      "driveFileId": "1yx8vv17hZ6IVIwVrP-EE4wiPPEM0NXyI",
       "size": 64,
-      "sha256": "cc614856dcabb12a091a88439aa104171a8163c90ed4aa668bcb0d6d8dc7aea1"
+      "sha256": "8023a1ac45cbb4027e1a3ffdea2c43f95872686beff32da97035ab4df8e86c14"
     },
     "checksums.sha256": {
       "name": "checksums.sha256",
-      "driveFileId": "1asqgveAt1LgyL9vNyyYM05iurBcyHBOs",
+      "driveFileId": "16DoOor-33Hfnh4bBsPDO_D3IViijTs8h",
       "size": 307,
-      "sha256": "a3471940c9c7f145d9aff3e6877d290469ca43c64d0041c761362ba9be684524"
+      "sha256": "2caed92989922cf2e16ecdca51185f14d0d7fa447dae3212e0cb0194e281344a"
     }
   }
 }
