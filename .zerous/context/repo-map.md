@@ -1,28 +1,28 @@
 # Live Workspace Repository Map
-Updated: 2026-12-09T17:55:01.537Z | Indexed Files: 147
+Updated: 2026-12-22T07:29:35.608Z | Indexed Files: 150
 Go Modules
 
 ## Recent Realtime Workspace Changes
-- [MODIFIED] `scripts/push.sh` (28s ago) — 24 lines updated
-- [MODIFIED] `client/public/version.json` (33s ago) — 2 lines updated
-- [MODIFIED] `services/vhosts_test.go` (33s ago) — +3 lines
-- [MODIFIED] `services/vhosts.go` (33s ago) — +SuspendedUserCaddyfilePath, +reloadCaddyConfig, -nonEmptySlice, -vhostOwnerMap, +10 lines
-- [MODIFIED] `services/user_suspend.go` (33s ago) — +12 lines
-- [CREATED] `services/system_test.go` (33s ago) — created (41 lines: TestSystemServiceStatusForUserHidesTotalVPSStorage, TestUserStorageStatusCachesResult)
-- [MODIFIED] `services/system.go` (33s ago) — +userStorageCacheEntry, +73 lines
-- [MODIFIED] `routes/api/main.go` (33s ago) — +1 lines
-- [MODIFIED] `client/src/_components/system-dashboard.tsx` (33s ago) — +9 lines
-- [MODIFIED] `services/vhosts_test.go` (8h ago) — +3 lines
-- [MODIFIED] `services/user_suspend.go` (8h ago) — +12 lines
-- [MODIFIED] `services/vhosts.go` (8h ago) — +SuspendedUserCaddyfilePath, +reloadCaddyConfig, -nonEmptySlice, -vhostOwnerMap, +10 lines
-- [CREATED] `services/system_test.go` (10h ago) — created (41 lines: TestSystemServiceStatusForUserHidesTotalVPSStorage, TestUserStorageStatusCachesResult)
-- [MODIFIED] `client/src/_components/system-dashboard.tsx` (10h ago) — +9 lines
-- [MODIFIED] `routes/api/main.go` (10h ago) — +1 lines
-- [MODIFIED] `services/system.go` (10h ago) — +userStorageCacheEntry, +73 lines
-- [DELETED] `scripts/deploy.sh` (10h ago) — deleted
-- [MODIFIED] `client/public/version.json` (10h ago) — 2 lines updated
-- [MODIFIED] `client/public/version.json` (11h ago) — 2 lines updated
-- [MODIFIED] `client/src/routes/root/users/index.tsx` (11h ago) — +toLocalDateTimeInput, +addMonthsToNowInput, +formatExpirationBadge, +handleSaveExpiration, +208 lines
+- [CREATED] `client/src/_contexts/terminal.tsx` (1h ago) — created (80 lines: TerminalTab, TerminalContextType, TerminalProvider, handleKeyDown)
+- [CREATED] `client/src/_contexts/app.tsx` (1h ago) — created (104 lines: AppContextType, AppProvider, saveSetting, useApp)
+- [CREATED] `client/src/_components/user-terminal.tsx` (1h ago) — created (229 lines: UserTerminalProps, UserTerminal, handleRestart, handleClear)
+- [CREATED] `client/src/_components/terminal-panel.tsx` (1h ago) — created (325 lines: TerminalPanel, TerminalSession, handleResize, resizeTerminal)
+- [CREATED] `client/src/_components/system-dashboard.tsx` (1h ago) — created (135 lines: SystemStatus, MetricCardProps, MetricCard, SystemDashboard)
+- [CREATED] `client/src/_components/file-editor.tsx` (1h ago) — created (359 lines: FileEditorProps, FileEditor, handleScroll, handleKeyDown)
+- [CREATED] `client/src/_components/color-mode-switch.tsx` (1h ago) — created (61 lines: ColorMode, ColorModeSwitch, handlePreferenceChange, handleSystemColorModeChange)
+- [CREATED] `client/public/version.json` (1h ago) — created (2 lines: keys)
+- [CREATED] `client/public/manifest.json` (1h ago) — created (21 lines: keys)
+- [CREATED] `client/public/index.html` (1h ago) — created (46 lines)
+- [CREATED] `client/postcss.config.js` (1h ago) — created (7 lines)
+- [CREATED] `client/package.json` (1h ago) — created (59 lines: keys)
+- [CREATED] `client/components.json` (1h ago) — created (22 lines: keys)
+- [CREATED] `client/README.md` (1h ago) — created (71 lines: Getting Started with Create React App, Available Scripts, `npm start`, `npm test`)
+- [CREATED] `README.md` (1h ago) — created (163 lines: MThan VPS, Structure, Install service, Reinstall)
+- [CREATED] `AGENTS.md` (1h ago) — created (9 lines: Project Rules, Product language)
+- [CREATED] `services/vhosts_test.go` (1h ago) — created (196 lines: TestParseCaddyVHosts, TestRemoveCaddySiteBlock, TestRemoveCaddySiteBlockDoesNotMatchDirective, TestParseApacheVHosts)
+- [CREATED] `services/vhosts.go` (1h ago) — created (1061 lines: UserCaddyfilePath, ListCaddyUsers, listCaddyUsersInDir, SuspendedUserCaddyfilePath)
+- [CREATED] `services/user_suspend.go` (1h ago) — created (285 lines: SuspendedUser, UserSuspendService, NewUserSuspendService, runSuspendCmd)
+- [CREATED] `services/user_overview_test.go` (1h ago) — created (31 lines: TestUserHomeSize, TestGetUserOverview)
 
 ## File & Symbol Index (with 1-based line ranges)
 
@@ -158,10 +158,10 @@ Go Modules
 ### `client/src/_layouts/_components/ui/button.tsx` (58 lines)
 - [L36-L40] `export interface ButtonProps`
 
-### `client/src/_layouts/dashboard.tsx` (137 lines)
+### `client/src/_layouts/dashboard.tsx` (138 lines)
 - [L10-L18] `type DashboardLayoutProps =`
 - [L20-L28] `function DashboardLayoutContent(`
-- [L134-L136] `export default function DashboardLayout(props: DashboardLayoutProps)`
+- [L135-L137] `export default function DashboardLayout(props: DashboardLayoutProps)`
 
 ### `client/src/_layouts/index.tsx` (10 lines)
 - [L3-L5] `type DefaultLayoutProps =`
@@ -284,9 +284,9 @@ Go Modules
 - [L650-L655] `const handleToggle = (...) =>`
 - [L657-L659] `const handleClick = (...) =>`
 
-### `client/src/routes/index.tsx` (67 lines | used by: client/src/main.tsx)
+### `client/src/routes/index.tsx` (69 lines | used by: client/src/main.tsx)
 - [L21] `function ProtectedRoute({ children }: { children: ReactNode })`
-- [L35-L66] `export default function AppRoutes()`
+- [L35-L68] `export default function AppRoutes()`
 
 ### `client/src/routes/login.tsx` (355 lines | used by: client/src/routes/index.tsx)
 - [L16-L115] `type LoginStatus = "idle" | "loading" | "success" | "error";`
@@ -300,17 +300,6 @@ Go Modules
 - [L344-L346] `function loginStorageKey()`
 - [L348-L350] `function loginStorage(): Storage`
 - [L352-L354] `function appPath(path: string)`
-
-### `client/src/routes/podman/index.tsx` (1180 lines | used by: client/src/routes/index.tsx)
-- [L30-L45] `export type PodmanContainer =`
-- [L47] `export default function PodmanContainersRoute()`
-- [L143-L147] `const handleSelectContainer = (...) =>`
-- [L150-L174] `const handleAction = (...) =>`
-- [L177-L205] `const handleDeleteContainer = (...) =>`
-- [L208-L226] `const handleOpenLogs = (...) =>`
-- [L229-L248] `const handleOpenDockerfile = (...) =>`
-- [L251-L275] `const handleSaveDockerfile = (...) =>`
-- [L278-L353] `const handleCreateContainer = (...) =>`
 
 ### `client/src/routes/root/index.tsx` (15 lines | used by: client/src/routes/index.tsx)
 - [L5-L14] `export default function RootRoutes()`
@@ -337,6 +326,17 @@ Go Modules
 - [L1955-L1957] `function userSection(section?: string): UserSection`
 - [L1959] `function UserSubItem({ username, section, active, icon: Icon, label }:`
 - [L1979] `function UserInfoBox({ icon: Icon, label, value }:`
+
+### `client/src/routes/services/index.tsx` (1201 lines | used by: client/src/routes/index.tsx)
+- [L30-L45] `export type DockerService =`
+- [L49] `export default function ServicesRoute()`
+- [L150-L154] `const handleSelectService = (...) =>`
+- [L157-L179] `const handleAction = (...) =>`
+- [L182-L208] `const handleDeleteService = (...) =>`
+- [L211-L229] `const handleOpenLogs = (...) =>`
+- [L232-L259] `const handleOpenDockerfile = (...) =>`
+- [L262-L287] `const handleSaveDockerfile = (...) =>`
+- [L290-L365] `const handleCreateService = (...) =>`
 
 ### `client/src/routes/settings/index.tsx` (363 lines | used by: client/src/routes/index.tsx)
 - [L14-L20] `type ColorModePreference,`
@@ -376,18 +376,18 @@ Go Modules
 ### `client/src/routes/user/index.tsx` (15 lines | used by: client/src/routes/index.tsx)
 - [L5-L14] `export default function UserRoutes()`
 
-### `client/src/routes/vhosts/index.tsx` (933 lines | used by: client/src/routes/index.tsx, client/src/routes/root/users/index.tsx)
+### `client/src/routes/vhosts/index.tsx` (931 lines | used by: client/src/routes/index.tsx, client/src/routes/root/users/index.tsx)
 - [L27-L35] `type CaddyVHost =`
 - [L37-L40] `type EditTarget =`
 - [L42-L46] `type LinuxUser =`
 - [L50-L53] `export default function VHostsRoute(`
 - [L68-L82] `function VHostsUserStandalone()`
-- [L86-L192] `function VHostsStandalone()`
-- [L196] `function UserCaddyfileEditor({ username }: { username: string })`
-- [L286-L291] `function VHostsContent(`
-- [L632-L637] `function CaddyEditor(`
-- [L725-L729] `function CreateVHostModal(`
-- [L758-L805] `const handleSubmit = (...) =>`
+- [L86-L190] `function VHostsStandalone()`
+- [L194] `function UserCaddyfileEditor({ username }: { username: string })`
+- [L284-L289] `function VHostsContent(`
+- [L630-L635] `function CaddyEditor(`
+- [L723-L727] `function CreateVHostModal(`
+- [L756-L803] `const handleSubmit = (...) =>`
 
 ### `client/src/runtime.ts` (30 lines | used by: client/src/_contexts/app.tsx, client/src/_contexts/user.tsx, client/src/_layouts/_components/sidebar.tsx, client/src/_utils/api.ts, client/src/main.tsx...)
 - [L1-L12] `export type RuntimeMode = "root" | "user";`
@@ -420,7 +420,7 @@ Go Modules
 - [L24-L111] `func main()`
 - [L113-L119] `func logRequests(logger *slog.Logger, next http.Handler) http.Handler`
 
-### `public/install.sh` (461 lines)
+### `public/install.sh` (814 lines)
 
 ### `routes/api/apis/main.go` (86 lines)
 - [L11-L80] `func Handler(sessions *services.SessionService, settings *services.SettingsService) http.H`
@@ -528,24 +528,32 @@ Go Modules
 - [L63-L72] `func writeAuthError(w http.ResponseWriter, err error)`
 - [L74-L81] `func writeJSON(w http.ResponseWriter, statusCode int, payload any)`
 
-### `routes/post/main.go` (257 lines)
-- [L35-L42] `type Dependencies struct`
-- [L44-L125] `func Register(mux *http.ServeMux, deps Dependencies)`
-- [L127-L143] `func authenticatedSystemHandler(sessions *services.SessionService, system *services.System`
-- [L145-L147] `func postOnly(startup services.StartupConfig, sessions *services.SessionService, next http`
-- [L149-L166] `func rootSessionOnly(sessions *services.SessionService, next http.Handler) http.Handler`
-- [L168-L177] `func rootOnly(startup services.StartupConfig, next http.Handler) http.Handler`
-- [L179-L198] `func sameDomainOrLocalhostOnly(next http.Handler) http.Handler`
-- [L200-L210] `func requestSource(r *http.Request) string`
-- [L212-L226] `func isAllowedPostSource(r *http.Request, source string) bool`
-- [L228-L234] `func hostname(host string) string`
-- [L236-L243] `func remoteHost(remoteAddr string) string`
-- [L245-L252] `func isLocalhost(host string) bool`
-- [L254-L256] `func noContent(w http.ResponseWriter, r *http.Request)`
+### `routes/post/main.go` (265 lines)
+- [L36-L43] `type Dependencies struct`
+- [L45-L133] `func Register(mux *http.ServeMux, deps Dependencies)`
+- [L135-L151] `func authenticatedSystemHandler(sessions *services.SessionService, system *services.System`
+- [L153-L155] `func postOnly(startup services.StartupConfig, sessions *services.SessionService, next http`
+- [L157-L174] `func rootSessionOnly(sessions *services.SessionService, next http.Handler) http.Handler`
+- [L176-L185] `func rootOnly(startup services.StartupConfig, next http.Handler) http.Handler`
+- [L187-L206] `func sameDomainOrLocalhostOnly(next http.Handler) http.Handler`
+- [L208-L218] `func requestSource(r *http.Request) string`
+- [L220-L234] `func isAllowedPostSource(r *http.Request, source string) bool`
+- [L236-L242] `func hostname(host string) string`
+- [L244-L251] `func remoteHost(remoteAddr string) string`
+- [L253-L260] `func isLocalhost(host string) bool`
+- [L262-L264] `func noContent(w http.ResponseWriter, r *http.Request)`
 
 ### `routes/post/ping/main.go` (24 lines)
 - [L8-L14] `func Handler() http.Handler`
 - [L16-L23] `func writeJSON(w http.ResponseWriter, statusCode int, payload any)`
+
+### `routes/post/services/main.go` (132 lines)
+- [L11-L28] `func Handler(sessions *services.SessionService, manager *services.DockerServiceManager) ht`
+- [L30-L51] `func ActionHandler(sessions *services.SessionService, manager *services.DockerServiceManag`
+- [L53-L67] `func LogsHandler(sessions *services.SessionService, manager *services.DockerServiceManager`
+- [L69-L101] `func DockerfileHandler(sessions *services.SessionService, manager *services.DockerServiceM`
+- [L103-L126] `func CreateHandler(sessions *services.SessionService, manager *services.DockerServiceManag`
+- [L128-L131] `func validSession(r *http.Request, sessions *services.SessionService) bool`
 
 ### `routes/post/session/main.go` (33 lines)
 - [L10-L23] `func Handler(sessions *services.SessionService) http.Handler`
@@ -629,10 +637,10 @@ Go Modules
 - [L67-L117] `func ExpirationHandler(suspendSvc *services.UserSuspendService, sessions *services.Session`
 - [L119-L126] `func writeJSON(w http.ResponseWriter, statusCode int, payload any)`
 
-### `routes/post/vhost/main.go` (150 lines)
-- [L12-L113] `func Handler(sessions *services.SessionService, vhosts *services.VHostService) http.Handle`
-- [L115-L144] `func handleCreate(w http.ResponseWriter, r *http.Request, sessions *services.SessionServic`
-- [L146-L149] `func writeJSON(w http.ResponseWriter, payload any)`
+### `routes/post/vhost/main.go` (152 lines)
+- [L12-L115] `func Handler(sessions *services.SessionService, vhosts *services.VHostService) http.Handle`
+- [L117-L146] `func handleCreate(w http.ResponseWriter, r *http.Request, sessions *services.SessionServic`
+- [L148-L151] `func writeJSON(w http.ResponseWriter, payload any)`
 
 ### `routes/post/vhost/main_test.go` (87 lines)
 - [L13-L17] `func setupTestSessions(t *testing.T) *services.SessionService`
@@ -790,6 +798,20 @@ Go Modules
 - [L12-L15] `type mockCronRunner struct`
 - [L17-L21] `func newMockCronRunner() *mockCronRunner`
 - [L55-L157] `func TestCronTaskService(t *testing.T)`
+
+### `services/docker_services.go` (537 lines)
+- [L17-L20] `type DockerServiceManager struct`
+- [L22-L27] `func NewDockerServiceManager() *DockerServiceManager`
+- [L47-L50] `type dockerRawContainer struct`
+- [L52-L72] `func parseDockerLabels(raw any) map[string]string`
+- [L74-L130] `func parseDockerContainers(output []byte) []dockerRawContainer`
+- [L140-L150] `func detectDockerServiceRuntime(dir string) string`
+- [L531-L536] `func dockerCommandError(output []byte, err error) error`
+
+### `services/docker_services_test.go` (132 lines)
+- [L10-L14] `type fakeDockerRunner struct`
+- [L29-L78] `func TestDockerServiceManagerListMatchesFoldersAndLabels(t *testing.T)`
+- [L80-L131] `func TestDockerServiceManagerActionsAndDefinitionFiles(t *testing.T)`
 
 ### `services/files.go` (368 lines)
 - [L13-L19] `type FileInfo struct`
@@ -981,50 +1003,51 @@ Go Modules
 - [L24-L43] `func NewUserSuspendService(db *sql.DB) (*UserSuspendService, error)`
 - [L280-L284] `func runSuspendCmd(timeout time.Duration, name string, args ...string) ([]byte, error)`
 
-### `services/vhosts.go` (1025 lines)
+### `services/vhosts.go` (1061 lines)
 - [L28-L30] `func UserCaddyfilePath(username string) string`
-- [L32-L34] `func SuspendedUserCaddyfilePath(username string) string`
-- [L36-L40] `func reloadCaddyConfig()`
-- [L42-L56] `func CreateUserCaddyfile(username string) error`
-- [L58-L67] `func DeleteUserCaddyfile(username string) error`
-- [L69-L114] `func SuspendUserCaddyfile(username string) error`
-- [L116-L136] `func UnsuspendUserCaddyfile(username string) error`
-- [L138] `func extractCaddySiteAddresses(content string) []string`
-- [L202-L209] `func buildSuspendedCaddyfile(originalContent string) string`
-- [L211-L275] `func EnsureCaddyMThanUsers() error`
-- [L277-L282] `type PublicPort struct`
-- [L284-L294] `type VHost struct`
-- [L296-L304] `type VHostSummary struct`
-- [L306-L310] `type VHostStatus struct`
-- [L312-L314] `type commandRunner interface`
-- [L316] `type timedCommandRunner struct{}`
-- [L324-L326] `type VHostService struct`
-- [L328-L331] `func NewVHostService() *VHostService`
-- [L427-L434] `type CreateVHostInput struct`
-- [L438-L445] `func CleanHostname(h string) string`
-- [L447-L471] `func parseTargetPort(input CreateVHostInput) (string, error)`
-- [L473-L513] `func GenerateCaddySiteBlock(input CreateVHostInput) (string, error)`
-- [L666] `func removeCaddySiteBlock(content, hostname string) (string, bool)`
-- [L752-L769] `func serverForPort(output string, port int) (string, bool)`
-- [L773-L783] `func parseApacheVHosts(output string) []VHost`
-- [L785-L812] `func parseCaddyVHosts(output []byte, configFile string) []VHost`
-- [L814-L822] `func caddyRouteHosts(route map[string]any) []string`
-- [L824-L854] `func caddyRouteTargets(value any) ([]string, []string)`
-- [L856-L863] `func nestedMap(value map[string]any, keys ...string) map[string]any`
-- [L865] `func anyArray(value any) []any { result, _ := value.([]any); return result }`
-- [L866-L874] `func stringArray(value any) []string`
-- [L876-L883] `func listensTLS(listen []string) bool`
-- [L885-L905] `func mergeVHosts(input []VHost) []VHost`
-- [L907-L918] `func uniqueStrings(values []string) []string`
-- [L920-L927] `func containsFold(values []string, target string) bool`
+- [L32-L34] `func ListCaddyUsers() []string`
+- [L36-L66] `func listCaddyUsersInDir(dir string) []string`
+- [L68-L70] `func SuspendedUserCaddyfilePath(username string) string`
+- [L72-L76] `func reloadCaddyConfig()`
+- [L78-L92] `func CreateUserCaddyfile(username string) error`
+- [L94-L103] `func DeleteUserCaddyfile(username string) error`
+- [L105-L150] `func SuspendUserCaddyfile(username string) error`
+- [L152-L172] `func UnsuspendUserCaddyfile(username string) error`
+- [L174] `func extractCaddySiteAddresses(content string) []string`
+- [L238-L245] `func buildSuspendedCaddyfile(originalContent string) string`
+- [L247-L311] `func EnsureCaddyMThanUsers() error`
+- [L313-L318] `type PublicPort struct`
+- [L320-L330] `type VHost struct`
+- [L332-L340] `type VHostSummary struct`
+- [L342-L346] `type VHostStatus struct`
+- [L348-L350] `type commandRunner interface`
+- [L352] `type timedCommandRunner struct{}`
+- [L360-L362] `type VHostService struct`
+- [L364-L367] `func NewVHostService() *VHostService`
+- [L463-L470] `type CreateVHostInput struct`
+- [L474-L481] `func CleanHostname(h string) string`
+- [L483-L507] `func parseTargetPort(input CreateVHostInput) (string, error)`
+- [L509-L549] `func GenerateCaddySiteBlock(input CreateVHostInput) (string, error)`
+- [L702] `func removeCaddySiteBlock(content, hostname string) (string, bool)`
+- [L788-L805] `func serverForPort(output string, port int) (string, bool)`
+- [L809-L819] `func parseApacheVHosts(output string) []VHost`
+- [L821-L848] `func parseCaddyVHosts(output []byte, configFile string) []VHost`
+- [L850-L858] `func caddyRouteHosts(route map[string]any) []string`
+- [L860-L890] `func caddyRouteTargets(value any) ([]string, []string)`
+- [L892-L899] `func nestedMap(value map[string]any, keys ...string) map[string]any`
+- [L901] `func anyArray(value any) []any { result, _ := value.([]any); return result }`
+- [L902-L910] `func stringArray(value any) []string`
+- [L912-L919] `func listensTLS(listen []string) bool`
+- [L921-L941] `func mergeVHosts(input []VHost) []VHost`
 
-### `services/vhosts_test.go` (176 lines)
-- [L11-L32] `func TestParseCaddyVHosts(t *testing.T)`
-- [L34-L43] `func TestRemoveCaddySiteBlock(t *testing.T)`
-- [L45-L51] `func TestRemoveCaddySiteBlockDoesNotMatchDirective(t *testing.T)`
-- [L53-L64] `func TestParseApacheVHosts(t *testing.T)`
-- [L66-L75] `func TestServerForPort(t *testing.T)`
-- [L77-L88] `func TestCaddyConstants(t *testing.T)`
-- [L90-L105] `func TestExtractCaddyHostnames(t *testing.T)`
-- [L107] `func TestGenerateCaddySiteBlock(t *testing.T)`
-- [L151] `func TestBuildSuspendedCaddyfile(t *testing.T)`
+### `services/vhosts_test.go` (196 lines)
+- [L13-L34] `func TestParseCaddyVHosts(t *testing.T)`
+- [L36-L45] `func TestRemoveCaddySiteBlock(t *testing.T)`
+- [L47-L53] `func TestRemoveCaddySiteBlockDoesNotMatchDirective(t *testing.T)`
+- [L55-L66] `func TestParseApacheVHosts(t *testing.T)`
+- [L68-L77] `func TestServerForPort(t *testing.T)`
+- [L79-L90] `func TestCaddyConstants(t *testing.T)`
+- [L92-L107] `func TestExtractCaddyHostnames(t *testing.T)`
+- [L109] `func TestGenerateCaddySiteBlock(t *testing.T)`
+- [L153] `func TestBuildSuspendedCaddyfile(t *testing.T)`
+- [L179-L195] `func TestListCaddyUsersInDir(t *testing.T)`
