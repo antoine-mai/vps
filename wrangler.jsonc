@@ -1,0 +1,19 @@
+{
+  "$schema": "website/node_modules/wrangler/config-schema.json",
+  "name": "vps",
+  "main": "website/src/index.ts",
+  "compatibility_date": "2025-04-01",
+  "assets": {
+    "directory": "./website/public",
+    "binding": "ASSETS"
+  },
+  "routes": [
+    {
+      "pattern": "vps.mthan.net",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "GDRIVE_FOLDER_ID": "1kPumXapvf4n9a1UHows97dWwru6IG7BI"
+  }
+}
