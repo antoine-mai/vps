@@ -26,7 +26,7 @@ import {
 import DashboardLayout from "_layouts/dashboard";
 import { Button } from "_layouts/_components/ui/button";
 import { runtime } from "../../runtime";
-import MThanServicesPanel from "./mthan-services-panel";
+import NativeServiceDetail, { type NativeService } from "./mthan-services-panel";
 
 export type DockerService = {
     id: string;
@@ -52,7 +52,7 @@ export default function ServicesRoute() {
     const navigate = useNavigate();
 
     const [services, setServices] = useState<DockerService[]>([]);
-    const [activeTab, setActiveTab] = useState<"mthan" | "docker">(routeId ? "docker" : "mthan");
+    const [nativeServices, setNativeServices] = useState<NativeService[]>([]);
     const [baseDir, setBaseDir] = useState<string>(DEFAULT_SERVICES_DIR);
     const [selectedId, setSelectedId] = useState<string | null>(routeId || null);
     const [loading, setLoading] = useState(true);
@@ -92,22 +92,35 @@ export default function ServicesRoute() {
     const [deleteModal, setDeleteModal] = useState<DockerService | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
-    // Fetch Docker services from /opt/mthan-services
+    // Fetch Docker services and native services from /opt/mthan-services
     const fetchServices = useCallback(async () => {
         setLoading(true);
         setError("");
         try {
-            const res = await fetch("/post/services", { cache: "no-store" });
-            if (!res.ok) {
-                const text = await res.text();
-                throw new Error(text || "Failed to load services");
-            }
-            const data = await res.json();
-            const loaded: DockerService[] = data.services || data.containers || [];
-            setServices(loaded);
-            if (typeof data.baseDir === "string" && data.baseDir.trim()) {
-                setBaseDir(data.baseDir.trim());
-            }
+            const dockerPromise = fetch("/post/services", { cache: "no-store" })
+                .then(async (dockerRes) => {
+                    if (dockerRes.ok) {
+                        const data = await dockerRes.json();
+                        const loaded: DockerService[] = data.services || data.containers || [];
+                        setServices(loaded);
+                        if (typeof data.baseDir === "string" && data.baseDir.trim()) {
+                            setBaseDir(data.baseDir.trim());
+                        }
+                    }
+                });
+
+            const nativePromise = fetch("/post/mthan-services", { cache: "no-store" })
+                .then(async (nativeRes) => {
+                    if (nativeRes.ok) {
+                        const ndata = await nativeRes.json();
+                        setNativeServices(ndata.services || []);
+                    }
+                });
+
+            // Unblock UI as soon as the first endpoint responds, then finish both
+            await Promise.race([dockerPromise, nativePromise]).catch(() => {});
+            setLoading(false);
+            await Promise.allSettled([dockerPromise, nativePromise]);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Failed to load services");
         } finally {
@@ -121,21 +134,49 @@ export default function ServicesRoute() {
         }
     }, [fetchServices]);
 
-    // Filtered services
+    // Filtered services (exclude native service dirs like bridges/databases in /opt/mthan-services)
     const filteredServices = useMemo(() => {
+        const nativeIds = new Set(nativeServices.map((n) => n.id.toLowerCase()));
+        const dockerOnly = services.filter((s) => !nativeIds.has((s.name || s.id || "").toLowerCase()));
         const term = searchTerm.trim().toLowerCase();
-        if (!term) return services;
-        return services.filter(
+        if (!term) return dockerOnly;
+        return dockerOnly.filter(
             (s) =>
                 (s.name && s.name.toLowerCase().includes(term)) ||
                 (s.image && s.image.toLowerCase().includes(term)) ||
                 (s.id && s.id.toLowerCase().includes(term)) ||
                 (s.ports && s.ports.some((p) => p.toLowerCase().includes(term)))
         );
-    }, [services, searchTerm]);
+    }, [services, nativeServices, searchTerm]);
 
-    // Active selected service
+    // Filtered native services
+    const filteredNativeServices = useMemo(() => {
+        const term = searchTerm.trim().toLowerCase();
+        if (!term) return nativeServices;
+        return nativeServices.filter(
+            (s) =>
+                s.name.toLowerCase().includes(term) ||
+                s.id.toLowerCase().includes(term) ||
+                s.serviceUnit.toLowerCase().includes(term)
+        );
+    }, [nativeServices, searchTerm]);
+
+    // Active selected native service
+    const selectedNativeService = useMemo(() => {
+        const key = selectedId || routeId;
+        if (key) {
+            const match = nativeServices.find((s) => s.id === key);
+            if (match) return match;
+        }
+        if (!selectedId && !routeId && nativeServices.length > 0 && services.length === 0) {
+            return nativeServices[0];
+        }
+        return null;
+    }, [nativeServices, services.length, selectedId, routeId]);
+
+    // Active selected Docker service
     const selectedService = useMemo(() => {
+        if (selectedNativeService) return null;
         if (!services.length) return null;
         if (selectedId) {
             const match = services.find((s) => s.name === selectedId || s.id === selectedId);
@@ -146,14 +187,18 @@ export default function ServicesRoute() {
             if (match) return match;
         }
         return services[0] || null;
-    }, [services, selectedId, routeId]);
+    }, [services, selectedId, routeId, selectedNativeService]);
 
     // Select service handler
     const handleSelectService = (service: DockerService) => {
         const key = service.name || service.id;
-        setActiveTab("docker");
         setSelectedId(key);
         navigate(`/services/${encodeURIComponent(key)}`, { replace: true });
+    };
+
+    const handleSelectNativeService = (service: NativeService) => {
+        setSelectedId(service.id);
+        navigate(`/services/${encodeURIComponent(service.id)}`, { replace: true });
     };
 
     // Perform service action (start, stop, restart)
@@ -423,32 +468,6 @@ export default function ServicesRoute() {
                         </div>
                     </div>
 
-                    {/* Mode switcher: MThan Services vs Docker */}
-                    <div className="grid grid-cols-2 gap-1 border-b border-border p-1.5">
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab("mthan")}
-                            className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
-                                activeTab === "mthan"
-                                    ? "bg-primary/10 text-primary"
-                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                            }`}
-                        >
-                            MThan
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab("docker")}
-                            className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
-                                activeTab === "docker"
-                                    ? "bg-primary/10 text-primary"
-                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                            }`}
-                        >
-                            Docker
-                        </button>
-                    </div>
-
                     {/* Search box */}
                     <div className="border-b border-border p-2">
                         <div className="relative">
@@ -465,16 +484,48 @@ export default function ServicesRoute() {
 
                     {/* Services List */}
                     <div className="flex-1 space-y-0.5 overflow-y-auto p-1.5">
-                        {loading && services.length === 0 ? (
+                        {loading && services.length === 0 && nativeServices.length === 0 ? (
                             <div className="flex items-center justify-center py-10 text-muted-foreground">
                                 <Loader2 className="h-4 w-4 animate-spin" />
                             </div>
-                        ) : filteredServices.length === 0 ? (
+                        ) : filteredServices.length === 0 && filteredNativeServices.length === 0 ? (
                             <div className="p-4 text-center text-xs text-muted-foreground">
                                 {searchTerm ? "No matching services" : "No services"}
                             </div>
                         ) : (
-                            filteredServices.map((s) => {
+                            <>
+                                {filteredNativeServices.map((ns) => {
+                                    const isCurrent = selectedNativeService?.id === ns.id;
+                                    return (
+                                        <button
+                                            key={ns.id}
+                                            type="button"
+                                            onClick={() => handleSelectNativeService(ns)}
+                                            className={`flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-xs transition-colors ${
+                                                isCurrent
+                                                    ? "bg-primary/10 font-semibold text-primary"
+                                                    : "text-foreground/80 hover:bg-muted hover:text-foreground"
+                                            }`}
+                                        >
+                                            <span
+                                                className={`h-2 w-2 shrink-0 rounded-full ${
+                                                    ns.running
+                                                        ? "animate-pulse bg-emerald-500"
+                                                        : ns.installed
+                                                          ? "bg-amber-400"
+                                                          : "bg-zinc-500"
+                                                }`}
+                                            />
+                                            <div className="min-w-0 flex-1 truncate">
+                                                <div className="truncate font-medium">{ns.name}</div>
+                                                <div className="truncate text-[10px] text-muted-foreground">
+                                                    {ns.installed ? `:${ns.defaultPort}` : "not installed"}
+                                                </div>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                                {filteredServices.map((s) => {
                                 const targetId = s.name || s.id;
                                 const isCurrent = (selectedService?.name || selectedService?.id) === targetId;
                                 const running = s.state === "running" || s.status?.toLowerCase().startsWith("up");
@@ -503,15 +554,20 @@ export default function ServicesRoute() {
                                         </div>
                                     </button>
                                 );
-                            })
+                            })}
+                            </>
                         )}
                     </div>
                 </aside>
 
                 {/* Right Details Area */}
                 <main className="flex h-full flex-col overflow-y-auto bg-background">
-                    {activeTab === "mthan" ? (
-                        <MThanServicesPanel />
+                    {selectedNativeService ? (
+                        <NativeServiceDetail
+                            key={selectedNativeService.id}
+                            service={selectedNativeService}
+                            onRefresh={fetchServices}
+                        />
                     ) : selectedService ? (
                         <div className="flex-1 space-y-5 p-6">
                             {/* Error Banner */}

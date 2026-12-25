@@ -1,39 +1,39 @@
 {
   "service": "vps.mthan.net",
-  "version": "20261222130105",
-  "buildId": "20261222-130105",
-  "buildTime": "2026-12-22T13:01:05Z",
-  "folderId": "1nxr3zEKS1kxeZhePHZFx-TD36SvexsoM",
+  "version": "20261225012239",
+  "buildId": "20261225-012239",
+  "buildTime": "2026-12-25T01:22:39Z",
+  "folderId": "19acuM5WOBHh4a7F-KhIGDygx2m1nGsXw",
   "files": {
     "install.sh": {
       "name": "install.sh",
-      "driveFileId": "1kaNJ5XybMyhnPreRZjen8KgBcQWkmRA9",
+      "driveFileId": "1rx8X7mpfN0twO06sbNGE25GnQ6v6uu64",
       "size": 23151,
       "sha256": "5cf96138b6d3903e082288e9dac1ef29bd7eddfb5069a7e8d07469f75d6a61ab"
     },
     "mthan-vps": {
       "name": "mthan-vps",
-      "driveFileId": "1AKDZa41GY9xPZbANK5CPyEi3fQtd9HXD",
-      "size": 21233688,
-      "sha256": "5a002329584796609e23157eb62ce2d5da7204672feba336edc962917dd24538"
+      "driveFileId": "125gomYWhR-yecxN_Si_8q3BwYv_qUubZ",
+      "size": 21304296,
+      "sha256": "4bcc50681c8ae30041d5264ced2f37b6178d44faa1fb69b94438c1704a0b7e44"
     },
     "mthanctl": {
       "name": "mthanctl",
-      "driveFileId": "160b0k9NoNbS13Uy4se6UCMPvX2y3gvxK",
+      "driveFileId": "1irlFELTg0aclX1luecq6YsKBJDSeTZ0i",
       "size": 3102306,
       "sha256": "e0349810cd2bc318aa45763d5335c54ba957739271cf2320dd1058cc768d0b68"
     },
     "version.json": {
       "name": "version.json",
-      "driveFileId": "1yx8vv17hZ6IVIwVrP-EE4wiPPEM0NXyI",
+      "driveFileId": "1dvJgL8L5UqBBXJcUtM-Fk1owYBlIhAAs",
       "size": 64,
-      "sha256": "8023a1ac45cbb4027e1a3ffdea2c43f95872686beff32da97035ab4df8e86c14"
+      "sha256": "7f5ac9b6140caefc0b2eb855c21713d529b259b1765984ea1bf466fea726f08d"
     },
     "checksums.sha256": {
       "name": "checksums.sha256",
-      "driveFileId": "16DoOor-33Hfnh4bBsPDO_D3IViijTs8h",
+      "driveFileId": "1vwvwX7SbYVa5GximTrz7EMG9lf0zv97e",
       "size": 307,
-      "sha256": "2caed92989922cf2e16ecdca51185f14d0d7fa447dae3212e0cb0194e281344a"
+      "sha256": "40bb9909196861df3cbe652c8308ccca346652077597b0d97f879065c8209087"
     }
   }
 }

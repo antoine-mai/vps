@@ -16,18 +16,19 @@ import (
 )
 
 type MThanServiceSpec struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Domain      string `json:"domain"`
-	Description string `json:"description"`
-	BinaryName  string `json:"binaryName"`
-	BinaryPath  string `json:"binaryPath"`
-	ServiceUnit string `json:"serviceUnit"`
-	EnvPath     string `json:"envPath"`
-	VersionPath string `json:"versionPath"`
-	DefaultPort int    `json:"defaultPort"`
-	InstallURL  string `json:"installUrl"`
-	VersionURL  string `json:"versionUrl"`
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Description   string `json:"description"`
+	BinaryName    string `json:"binaryName"`
+	BinaryPath    string `json:"binaryPath"`
+	ServiceUnit   string `json:"serviceUnit"`
+	EnvPath       string `json:"envPath"`
+	VersionPath   string `json:"versionPath"`
+	DefaultPort   int    `json:"defaultPort"`
+	InstallURL    string `json:"-"`
+	VersionURL    string `json:"-"`
+	GitHubRepo    string `json:"-"`
+	InstallScript string `json:"-"`
 }
 
 type MThanServiceStatus struct {
@@ -50,14 +51,14 @@ type mthanVersionPayload struct {
 type cachedRemoteVersion struct {
 	payload mthanVersionPayload
 	expires time.Time
+	failed  bool
 }
 
 var defaultMThanServices = []MThanServiceSpec{
 	{
 		ID:          "bridges",
-		Name:        "MThan Bridges",
-		Domain:      "bridges.vps.mthan.net",
-		Description: "Token-gated Rust WebSocket bridge daemon for remote clients and multiplexed user sessions.",
+		Name:        "Bridges",
+		Description: "Token-gated Rust WebSocket & SSH bridge daemon.",
 		BinaryName:  "mthan-bridge",
 		BinaryPath:  "/opt/mthan-services/bridges/mthan-bridge",
 		ServiceUnit: "mthan-bridge.service",
@@ -69,9 +70,8 @@ var defaultMThanServices = []MThanServiceSpec{
 	},
 	{
 		ID:          "databases",
-		Name:        "MThan Databases",
-		Domain:      "databases.vps.mthan.net",
-		Description: "Unified HTTP database gateway for SQLite and PostgreSQL with per-database scoped tokens.",
+		Name:        "Databases",
+		Description: "Unified HTTP database gateway for SQLite and PostgreSQL.",
 		BinaryName:  "mthan-dbs",
 		BinaryPath:  "/opt/mthan-services/databases/mthan-dbs",
 		ServiceUnit: "mthan-dbs.service",
@@ -81,6 +81,19 @@ var defaultMThanServices = []MThanServiceSpec{
 		InstallURL:  "https://vps.mthan.net/service/databases/install.sh",
 		VersionURL:  "https://vps.mthan.net/service/databases/dist/version.json",
 	},
+	{
+		ID:          "ntfy",
+		Name:        "ntfy",
+		Description: "Self-hosted ntfy.sh HTTP pub-sub push notification server.",
+		BinaryName:  "mthan-ntfy",
+		BinaryPath:  "/opt/mthan-services/ntfy/mthan-ntfy",
+		ServiceUnit: "mthan-ntfy.service",
+		EnvPath:     "/opt/mthan-services/ntfy/.env",
+		VersionPath: "/opt/mthan-services/ntfy/version.json",
+		DefaultPort: 2586,
+		InstallURL:  "https://vps.mthan.net/service/ntfy/install.sh",
+		VersionURL:  "https://vps.mthan.net/service/ntfy/dist/version.json",
+	},
 }
 
 type MThanServicesManager struct {
@@ -88,6 +101,7 @@ type MThanServicesManager struct {
 	httpClient  *http.Client
 	mu          sync.Mutex
 	remoteCache map[string]cachedRemoteVersion
+	refreshing  map[string]bool
 }
 
 func NewMThanServicesManager() *MThanServicesManager {
@@ -95,8 +109,9 @@ func NewMThanServicesManager() *MThanServicesManager {
 	copy(specs, defaultMThanServices)
 	return &MThanServicesManager{
 		specs:       specs,
-		httpClient:  &http.Client{Timeout: 15 * time.Second},
+		httpClient:  &http.Client{Timeout: 3 * time.Second},
 		remoteCache: make(map[string]cachedRemoteVersion),
+		refreshing:  make(map[string]bool),
 	}
 }
 
@@ -121,6 +136,14 @@ func (m *MThanServicesManager) List(ctx context.Context) []MThanServiceStatus {
 	}
 	wg.Wait()
 	return out
+}
+
+func (m *MThanServicesManager) Inspect(ctx context.Context, id string) (MThanServiceStatus, bool) {
+	spec, ok := m.findSpec(id)
+	if !ok {
+		return MThanServiceStatus{}, false
+	}
+	return m.inspect(ctx, spec), true
 }
 
 func (m *MThanServicesManager) inspect(ctx context.Context, spec MThanServiceSpec) MThanServiceStatus {
@@ -182,37 +205,115 @@ func readVersionFile(path string) (mthanVersionPayload, error) {
 }
 
 func (m *MThanServicesManager) fetchRemoteVersion(ctx context.Context, spec MThanServiceSpec) (mthanVersionPayload, error) {
+	now := time.Now()
 	m.mu.Lock()
-	if cached, ok := m.remoteCache[spec.ID]; ok && time.Now().Before(cached.expires) {
+	cached, hasCached := m.remoteCache[spec.ID]
+	if hasCached && now.Before(cached.expires) {
+		m.mu.Unlock()
+		if cached.failed {
+			return mthanVersionPayload{}, errors.New("remote version check recently failed")
+		}
+		return cached.payload, nil
+	}
+	// Stale-while-revalidate: return stale cached version immediately and refresh in background
+	if hasCached && !cached.failed {
+		if m.refreshing == nil {
+			m.refreshing = make(map[string]bool)
+		}
+		if !m.refreshing[spec.ID] {
+			m.refreshing[spec.ID] = true
+			go func(s MThanServiceSpec) {
+				bgCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+				defer cancel()
+				_, _ = m.fetchRemoteVersionNow(bgCtx, s)
+				m.mu.Lock()
+				delete(m.refreshing, s.ID)
+				m.mu.Unlock()
+			}(spec)
+		}
 		m.mu.Unlock()
 		return cached.payload, nil
 	}
 	m.mu.Unlock()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, spec.VersionURL, nil)
+	reqCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+	defer cancel()
+	return m.fetchRemoteVersionNow(reqCtx, spec)
+}
+
+func (m *MThanServicesManager) fetchRemoteVersionNow(ctx context.Context, spec MThanServiceSpec) (mthanVersionPayload, error) {
+	url := spec.VersionURL
+	isGitHub := spec.GitHubRepo != ""
+	if isGitHub && url == "" {
+		url = fmt.Sprintf("https://api.github.com/repos/%s/releases/latest", spec.GitHubRepo)
+	}
+	if url == "" {
+		return mthanVersionPayload{}, errors.New("no remote version URL configured")
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return mthanVersionPayload{}, err
 	}
+	if isGitHub {
+		req.Header.Set("User-Agent", "mthan-vps")
+		req.Header.Set("Accept", "application/vnd.github+json")
+	}
 	resp, err := m.httpClient.Do(req)
 	if err != nil {
+		m.cacheRemoteFailure(spec.ID)
 		return mthanVersionPayload{}, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		m.cacheRemoteFailure(spec.ID)
 		return mthanVersionPayload{}, fmt.Errorf("version check returned HTTP %d", resp.StatusCode)
 	}
+
 	var payload mthanVersionPayload
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return mthanVersionPayload{}, err
+	if isGitHub {
+		var gh struct {
+			TagName     string `json:"tag_name"`
+			PublishedAt string `json:"published_at"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&gh); err != nil {
+			m.cacheRemoteFailure(spec.ID)
+			return mthanVersionPayload{}, err
+		}
+		payload = mthanVersionPayload{
+			Version:   strings.TrimSpace(gh.TagName),
+			BuildTime: strings.TrimSpace(gh.PublishedAt),
+		}
+	} else {
+		if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+			m.cacheRemoteFailure(spec.ID)
+			return mthanVersionPayload{}, err
+		}
 	}
 
 	m.mu.Lock()
 	m.remoteCache[spec.ID] = cachedRemoteVersion{
 		payload: payload,
-		expires: time.Now().Add(30 * time.Second),
+		expires: time.Now().Add(5 * time.Minute),
+		failed:  false,
 	}
 	m.mu.Unlock()
 	return payload, nil
+}
+
+func (m *MThanServicesManager) cacheRemoteFailure(id string) {
+	m.mu.Lock()
+	// Keep previous good payload if we had one, just bump expiry to avoid hammering a dead upstream
+	if existing, ok := m.remoteCache[id]; ok && !existing.failed {
+		existing.expires = time.Now().Add(60 * time.Second)
+		m.remoteCache[id] = existing
+	} else {
+		m.remoteCache[id] = cachedRemoteVersion{
+			expires: time.Now().Add(60 * time.Second),
+			failed:  true,
+		}
+	}
+	m.mu.Unlock()
 }
 
 func (m *MThanServicesManager) Action(ctx context.Context, id, action string) error {
@@ -246,22 +347,27 @@ func (m *MThanServicesManager) installService(ctx context.Context, spec MThanSer
 		return errors.New("installing services requires root privileges")
 	}
 
-	dlClient := &http.Client{Timeout: 60 * time.Second}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, spec.InstallURL, nil)
-	if err != nil {
-		return err
-	}
-	resp, err := dlClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("failed to download installer from %s: %w", spec.InstallURL, err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("installer download returned HTTP %d", resp.StatusCode)
-	}
-	scriptBytes, err := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
-	if err != nil {
-		return err
+	var scriptBytes []byte
+	if spec.InstallScript != "" {
+		scriptBytes = []byte(spec.InstallScript)
+	} else {
+		dlClient := &http.Client{Timeout: 60 * time.Second}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, spec.InstallURL, nil)
+		if err != nil {
+			return err
+		}
+		resp, err := dlClient.Do(req)
+		if err != nil {
+			return fmt.Errorf("failed to download installer from %s: %w", spec.InstallURL, err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return fmt.Errorf("installer download returned HTTP %d", resp.StatusCode)
+		}
+		scriptBytes, err = io.ReadAll(io.LimitReader(resp.Body, 512*1024))
+		if err != nil {
+			return err
+		}
 	}
 
 	tmpScript, err := os.CreateTemp("", "mthan-svc-install-*.sh")

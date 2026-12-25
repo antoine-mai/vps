@@ -6,6 +6,7 @@ export interface Env {
   GDRIVE_FOLDER_ID: string;
   GDRIVE_SERVICE_BRIDGES_FOLDER_ID?: string;
   GDRIVE_SERVICE_DATABASES_FOLDER_ID?: string;
+  GDRIVE_SERVICE_NTFY_FOLDER_ID?: string;
 }
 
 interface ManifestFile {
@@ -69,6 +70,14 @@ function resolveServiceTarget(env: Env, serviceName: string): ServiceTarget | nu
         folderId: env.GDRIVE_SERVICE_DATABASES_FOLDER_ID,
         allowedFiles: new Set(['mthan-dbs', 'version.json', 'checksums.sha256', 'install.sh']),
         attachmentFiles: new Set(['mthan-dbs']),
+      };
+    case 'ntfy':
+      if (!env.GDRIVE_SERVICE_NTFY_FOLDER_ID) return null;
+      return {
+        id: 'ntfy',
+        folderId: env.GDRIVE_SERVICE_NTFY_FOLDER_ID,
+        allowedFiles: new Set(['mthan-ntfy', 'version.json', 'checksums.sha256', 'install.sh']),
+        attachmentFiles: new Set(['mthan-ntfy']),
       };
     default:
       return null;
@@ -396,7 +405,7 @@ export default {
     // 1. Sub-service catalog: GET /service or /api/services
     if (pathname === '/service' || pathname === '/service/' || pathname === '/api/services') {
       const origin = url.origin;
-      const available = ['bridges', 'databases']
+      const available = ['bridges', 'databases', 'ntfy']
         .map((id) => resolveServiceTarget(env, id))
         .filter((t): t is ServiceTarget => t !== null)
         .map((t) => ({
